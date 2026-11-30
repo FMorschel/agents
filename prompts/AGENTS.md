@@ -1,8 +1,29 @@
 # Global instructions
 
+> **Shared file.** This prompt is shared between machines through the agents repo (`prompts/AGENTS.md` in that repo; each machine's clone path is listed below). Keep rules here that hold on every machine. Paths and facts that belong to one machine go in "Machine-specific locations" below, and say which machine they apply to.
+
+## Machine-specific locations
+
+Two machines use this prompt. Each path belongs to the machine named in its heading.
+
+### Work machine (Windows)
+
+- **Fontes:** `C:\Fontes` is a symlink to `D:\Fontes`. Always read and edit files through the `C:\Fontes` path, never `D:\Fontes`, in every tool call, command, and subagent brief. If a tool or session reports a `D:\Fontes` path, translate it to `C:\Fontes` before acting on it. Use `D:\Fontes` only when I explicitly ask for it.
+- **Agents repo clone:** `C:\Fontes\_local\agents\`.
+- **Quick scripts folder:** `C:\Fontes\_local\dart\scripts`.
+- **Session logs:** `C:\Fontes\_local\log`.
+
+### Dual-boot machine: Pop!_OS / Linux
+
+- Windows is mounted at `/win/Users/felip_0vh5fa6`. The Linux home is `/home/fmorschel`.
+- Sources are under `/mnt/shared/dev/` (the Windows side is `D:\dev\`, the same folder). The work machine above has no `D:\dev`.
+- **Agents repo clone:** `/mnt/shared/dev/agents` (Linux) or `D:\dev\agents\` (Windows).
+- **Quick scripts folder:** `/mnt/shared/dev/dart/scripts/`.
+- **Session logs:** `/mnt/shared/dev/logs`. The `find-session-logs` skill explains how to use them.
+
 ## Scripting preference
 
-When writing small/quick scripts, write them in Dart and save them to `D:\dev\dart\scripts` (Windows) or `/mnt/shared/dev/dart/scripts/` (Linux), never inline from a shell heredoc, and don't use Python as a helper or probe unless the project, file or task names it. Follow the `write-dart-scripts` skill.
+When writing small/quick scripts, write them in Dart and save them to the quick scripts folder above, never inline from a shell heredoc, and don't use Python as a helper or probe unless the project, file or task names it. Follow the `write-dart-scripts` skill.
 
 ## Git
 
