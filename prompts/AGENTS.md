@@ -8,7 +8,7 @@ Two machines use this prompt. Each path belongs to the machine named in its head
 
 ### Work machine (Windows)
 
-- **Fontes:** `C:\Fontes` is a symlink to `D:\Fontes`. Always read and edit files through the `C:\Fontes` path, never `D:\Fontes`, in every tool call, command, and subagent brief. If a tool or session reports a `D:\Fontes` path, translate it to `C:\Fontes` before acting on it. Use `D:\Fontes` only when I explicitly ask for it.
+- **Fontes:** `C:\Fontes` is a symlink to `D:\Fontes`. Always read and edit files through the `C:\Fontes` path, never `D:\Fontes`, in every tool call, command, and subagent brief. If a tool or session reports a `D:\Fontes` path, translate it to `C:\Fontes` before acting on it. Use `D:\Fontes` only when I explicitly ask for it. Whenever you open a path under Fontes (a file or folder, in an editor, a terminal, a browser or a link), use the `C:\Fontes` version, even if the path you were given or your working directory says `D:\Fontes`. In replies, write file links under Fontes as absolute `C:/Fontes/...` paths, even where the tool asks for relative links: the VS Code extension resolves a relative link against the `D:\Fontes` working directory.
 - **Agents repo clone:** `C:\Fontes\_local\agents\`.
 - **Quick scripts folder:** `C:\Fontes\_local\dart\scripts`.
 - **Session logs:** `C:\Fontes\_local\log`.
@@ -94,3 +94,4 @@ When writing small/quick scripts, write them in Dart and save them to the quick 
 
 - After editing `.dart` files, follow the `dart-edit-protocol` skill before reporting the task done. For other languages (TypeScript/Angular, Java, Ruby), the analyzer, formatter and test commands are in the `language-tooling` skill.
 - Before editing code that already exists, load the `preserve-existing-code` skill: it limits the diff to the lines the task requires.
+- When code you write or change, in any language, isn't self-explanatory, load the `comment-code` skill and comment why, without waiting to be asked.

@@ -1,6 +1,6 @@
 ---
 name: comment-code
-description: "Use whenever you write, add, change or review comments or doc comments in code, in any language (Dart, TypeScript/Angular, Java, Ruby): inline comments on executing code, documentation on declarations (functions, methods, constructors, fields, getters, setters) and TODOs. Comments are written in Brazilian Portuguese (identifiers stay in English). Inline comments explain why, never what; declaration docs follow a fixed shape and prefer comment references."
+description: "Use whenever you write or change code whose intent isn't self-explanatory (it needs a comment saying why), and whenever you write, add, change or review comments or doc comments in code, in any language (Dart, TypeScript/Angular, Java, Ruby): inline comments on executing code, documentation on declarations (functions, methods, constructors, fields, getters, setters) and TODOs. Comments are written in Brazilian Portuguese (identifiers stay in English). Inline comments explain why, never what; declaration docs follow a fixed shape and prefer comment references."
 ---
 
 ## Commenting code
@@ -35,6 +35,15 @@ if (items.length === 0) return;
 ```
 
 If you can't state a *why*, don't comment. Prefer renaming or extracting code over explaining unclear code with a comment.
+
+The reverse also holds: **when code you write or change isn't self-explanatory, add the comment**, without waiting to be asked. A typical case is a check that stands in for another condition, so the reader can't tell why it guards what follows:
+
+```dart
+if (temporary == null) return;
+// Without a temporary folder the database was in memory and is already gone: nothing to delete from disk.
+await databaseFactory.deleteDatabase(path);
+await temporary.delete();
+```
 
 ### Declaration comments (doc comments)
 
