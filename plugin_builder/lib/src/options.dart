@@ -1,9 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
+import 'dart:io' as io;
 
-import 'package:analyzer/file_system/file_system.dart';
-import 'package:analyzer/file_system/physical_file_system.dart';
 import 'package:args/args.dart';
+import 'package:file/file.dart';
+import 'package:file/local.dart';
 
 import 'build_exception.dart';
 
@@ -25,7 +25,7 @@ enum FileSelection {
 /// against the config's directory (flags and no-config runs resolve against
 /// the working directory).
 class BuildOptions {
-  const BuildOptions({
+  const new({
     required this.source,
     required this.name,
     required this.out,
@@ -46,19 +46,20 @@ class BuildOptions {
     this.mcp,
     this.prompts,
     this.displayName,
+    this.executables,
   });
 
   /// Reads [args]. Throws a [BuildException] for missing or unknown input.
   ///
-  /// Files and folders are resolved through [provider] (the real file system
+  /// Files and folders are resolved through [fileSystem] (the real file system
   /// by default) against [workingDirectory] (the process' by default).
-  factory BuildOptions.parse(
+  factory parse(
     List<String> args, {
-    ResourceProvider? provider,
+    FileSystem? fileSystem,
     String? workingDirectory,
   }) {
-    var files = provider ?? PhysicalResourceProvider.INSTANCE;
-    var paths = files.pathContext;
+    var files = fileSystem ?? const LocalFileSystem();
+    var paths = files.path;
     String resolve(String base, String path) =>
         paths.normalize(paths.join(base, path));
 
@@ -75,12 +76,22 @@ class BuildOptions {
     }
 
     var configPath = results.option('config');
-    var base = workingDirectory ?? Directory.current.path;
+    var base = workingDirectory ?? io.Directory.current.path;
     var config = const <String, dynamic>{};
     if (configPath != null) {
-      var file = files.getFile(resolve(base, configPath));
-      if (!file.exists) throw BuildException('config not found: $configPath');
-      config = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+      var file = files.file(resolve(base, configPath));
+      if (!file.existsSync()) {
+        throw BuildException('config not found: $configPath');
+      }
+      try {
+        var content = jsonDecode(file.readAsStringSync());
+        if (content is! Map<String, dynamic>) {
+          throw const BuildException('the config must be a JSON object');
+        }
+        config = content;
+      } on FormatException {
+        throw BuildException('malformed JSON config: $configPath');
+      }
       base = file.parent.path;
     }
 
@@ -106,20 +117,21 @@ class BuildOptions {
 
     File? file(String option, String key) {
       var value = text(option, key);
-      return value == null ? null : files.getFile(resolve(base, value));
+      return value == null ? null : files.file(resolve(base, value));
     }
 
     var sourceDir = resolve(base, source);
     var agents = text('agents', 'agents');
+    var executables = text('executables', 'executables');
     return BuildOptions(
-      source: files.getFolder(sourceDir),
-      agents: files.getFolder(
+      source: files.directory(sourceDir),
+      agents: files.directory(
         agents == null
             ? paths.join(sourceDir, 'agents')
             : resolve(base, agents),
       ),
       name: name,
-      out: files.getFolder(resolve(base, text('out', 'out')!)),
+      out: files.directory(resolve(base, text('out', 'out')!)),
       version: text('version', 'version')!,
       targets: list('targets', 'targets'),
       exclude: list('exclude', 'exclude'),
@@ -136,20 +148,23 @@ class BuildOptions {
       mcp: file('mcp', 'mcp'),
       prompts: file('prompts', 'prompts'),
       displayName: text('display-name', 'displayName'),
+      executables: executables == null
+          ? null
+          : files.directory(resolve(base, executables)),
     );
   }
 
   /// Root of the source collection (holds `skills/`).
-  final Folder source;
+  final Directory source;
 
   /// Plugin id, kebab-case.
   final String name;
 
   /// Marketplace root; the package is written to `out/<name>`.
-  final Folder out;
+  final Directory out;
 
   /// Agent definitions; absent directories are treated as "no agents".
-  final Folder agents;
+  final Directory agents;
   final String version;
 
   /// Harness ids to build; empty means every known harness.
@@ -177,6 +192,10 @@ class BuildOptions {
   /// Global instructions to wrap as the `global-instructions` skill.
   final File? prompts;
   final String? displayName;
+
+  /// Folder of binaries copied into the package as `executables/`; when null,
+  /// `<source>/executables` is used.
+  final Directory? executables;
 }
 
 /// The command-line grammar of the builder. Also the source of `--help`.
@@ -210,6 +229,13 @@ ArgParser buildArgParser() => ArgParser(usageLineLength: 80)
     'agents',
     valueHelp: 'dir',
     help: 'Agent definitions (default: <source>/agents).',
+  )
+  ..addOption(
+    'executables',
+    valueHelp: 'dir',
+    help:
+        'Binaries copied to the package executables/ '
+        '(default: <source>/executables).',
   )
   ..addOption(
     'prompts',

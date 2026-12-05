@@ -6,7 +6,7 @@ import 'frontmatter.dart';
 /// Fields the clients have no equivalent for (opencode's `mode` and
 /// `permission`) are not read.
 class Agent {
-  const Agent({
+  const new({
     required this.name,
     required this.description,
     required this.tools,
@@ -18,7 +18,7 @@ class Agent {
   /// Parses [text]; [fallbackName] (usually the file's base name) is used when
   /// the frontmatter has no `name`. Names are slugified (`test writer` becomes
   /// `test-writer`).
-  factory Agent.parse(String text, {required String fallbackName}) {
+  factory parse(String text, {required String fallbackName}) {
     var parsed = Frontmatter.parse(text);
     var fields = parsed.fields;
     return Agent(

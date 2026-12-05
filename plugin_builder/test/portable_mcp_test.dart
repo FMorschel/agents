@@ -84,6 +84,31 @@ void main() {
       );
     });
 
+    test('a leading neutral root in command becomes a ./ path', () {
+      expect(
+        _convert({
+          'a': {
+            'command': r'${PLUGIN_ROOT}/bin/run',
+            'args': [r'${PLUGIN_ROOT}/x'],
+          },
+        })['a'],
+        {
+          'type': 'stdio',
+          'command': './bin/run',
+          'args': [r'${PLUGIN_ROOT}/x'],
+        },
+      );
+    });
+
+    test('a neutral root elsewhere in command is rejected', () {
+      expect(
+        () => portableMcp({
+          'a': {'command': r'x${PLUGIN_ROOT}'},
+        }),
+        _rejects('does not expand in "command"'),
+      );
+    });
+
     test('a ./ path and a bare name are accepted as they are', () {
       expect(
         _convert({
@@ -137,6 +162,23 @@ void main() {
         }),
         _rejects('env key "PLUGIN_ROOT" is reserved'),
       );
+    });
+
+    test('Windows paths and paths that leave the plugin are rejected', () {
+      for (var path in [
+        r'C:\tools\dart.exe',
+        r'\\server\share\dart.exe',
+        'C:dart.exe',
+        './../dart',
+      ]) {
+        expect(
+          () => portableMcp({
+            'dart': {'command': path},
+          }),
+          _rejects('bare executable name or a ./ plugin path'),
+          reason: path,
+        );
+      }
     });
   });
 
@@ -254,6 +296,47 @@ void main() {
             allOf(contains('server "one"'), contains('server "two"')),
           ),
         ),
+      );
+    });
+  });
+
+  group('fields with the wrong type', () {
+    test('args that is not a list is rejected', () {
+      expect(
+        () => portableMcp({
+          'a': {'command': 'npx', 'args': 'x'},
+        }),
+        _rejects('field "args" is not a list'),
+      );
+    });
+
+    test('env that is not an object is rejected', () {
+      expect(
+        () => portableMcp({
+          'a': {'command': 'npx', 'env': 'x'},
+        }),
+        _rejects('field "env" is not an object'),
+      );
+    });
+
+    test('headers that is not an object is rejected', () {
+      expect(
+        () => portableMcp({
+          'a': {'type': 'http', 'url': 'https://x.dev', 'headers': 'x'},
+        }),
+        _rejects('field "headers" is not an object'),
+      );
+    });
+
+    test('an env value that is not a string is rejected', () {
+      expect(
+        () => portableMcp({
+          'a': {
+            'command': 'npx',
+            'env': {'A': 1},
+          },
+        }),
+        _rejects('field "env" is not a string'),
       );
     });
   });

@@ -2,27 +2,34 @@ import '../agent.dart';
 import '../escape.dart';
 import '../harness.dart';
 import '../install_script.dart';
+import '../manifests.dart';
 import 'portable.dart';
 
 /// VS Code / Copilot: the portable package plus
-/// `com.github.copilot/agents/*.agent.md`.
+/// `com.github.copilot/agents/*.agent.md` and, at the root, the catalog
+/// `.github/plugin/marketplace.json`.
 ///
 /// VS Code has no CLI to install a plugin (it is enabled through settings),
 /// so install scripts are written only when the MCP servers need environment
 /// variables (they just ask for them).
 class VsCodeHarness implements Harness {
-  const VsCodeHarness();
+  const new();
 
   @override
   String get id => 'vscode';
 
   @override
   String get description =>
-      'VS Code / Copilot: portable manifest + mcp.json, Copilot agent files';
+      'VS Code / Copilot: portable manifest + mcp.json, Copilot agent files, '
+      'marketplace file';
 
   @override
   void emit(HarnessContext context) {
     writePortableFiles(context);
+    context.writeJsonInRoot(
+      '.github/plugin/marketplace.json',
+      context.options.marketplaceCatalog(withVersion: true),
+    );
     for (var agent in context.agents) {
       var path = 'com.github.copilot/agents/${agent.name}.agent.md';
       context

@@ -18,6 +18,135 @@ void main() {
   setUp(() => workspace = MemoryWorkspace());
 
   group('where files are written', () {
+    test(
+      'warns, without failing, about a description over 1024 characters',
+      () {
+        workspace
+          ..write(
+            '/src/skills/long/SKILL.md',
+            '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+          )
+          ..write(
+            '/src/skills/limit/SKILL.md',
+            '---\nname: limit\ndescription: "${'a' * 1024}"\n---\n',
+          );
+        var log = <String>[];
+
+        PluginBuilder(
+          workspace.options(),
+          environment: workspace.environment,
+          log: log.add,
+        ).build();
+
+        var warnings = log.where((line) => line.startsWith('Warning:'));
+        expect(warnings, hasLength(1));
+        expect(warnings.single, allOf(contains('"long"'), contains('1025')));
+        expect(
+          workspace.exists('/out/vscode/demo/skills/long/SKILL.md'),
+          isTrue,
+        );
+      },
+    );
+
+    for (var (form, description) in [
+      ('as a literal block', '|\n  ${'a' * 1025}'),
+      ('as a folded block', '>\n  ${'a' * 600}\n  ${'a' * 424}'),
+      ('as continuation lines', '${'a' * 600}\n  ${'a' * 424}'),
+    ]) {
+      test('warns about a long description $form', () {
+        workspace.write(
+          '/src/skills/long/SKILL.md',
+          '---\nname: long\ndescription: $description\n---\n',
+        );
+        var log = <String>[];
+
+        PluginBuilder(
+          workspace.options(),
+          environment: workspace.environment,
+          log: log.add,
+        ).build();
+
+        expect(
+          log.where((line) => line.startsWith('Warning:')).single,
+          allOf(contains('"long"'), contains('1025')),
+        );
+      });
+    }
+
+    test('does not warn about a block at the limit, not counting the final '
+        'line break', () {
+      workspace.write(
+        '/src/skills/limit/SKILL.md',
+        '---\nname: limit\ndescription: |\n  ${'a' * 1024}\n---\n',
+      );
+      var log = <String>[];
+
+      PluginBuilder(
+        workspace.options(),
+        environment: workspace.environment,
+        log: log.add,
+      ).build();
+
+      expect(log.where((line) => line.startsWith('Warning:')), isEmpty);
+    });
+
+    test(
+      'warns about both invalid YAML and a long description in the same skill',
+      () {
+        workspace.write(
+          '/src/skills/double/SKILL.md',
+          '---\nname: double\ndescription: a: ${'a' * 1022}\n---\n',
+        );
+        var log = <String>[];
+
+        PluginBuilder(
+          workspace.options(),
+          environment: workspace.environment,
+          log: log.add,
+        ).build();
+
+        expect(log.where((line) => line.startsWith('Warning:')), [
+          contains('YAML'),
+          contains('1025'),
+        ]);
+      },
+    );
+
+    test(
+      'warns, without failing, about frontmatter that is not valid YAML',
+      () {
+        workspace
+          ..write(
+            '/src/skills/broken/SKILL.md',
+            '---\nname: broken\n'
+                'description: Use like this: without quotes\n---\n',
+          )
+          ..write(
+            '/src/skills/valid/SKILL.md',
+            '---\nname: valid\ndescription: "Use like this: with quotes"\n'
+                'metadata:\n  type: reference\n---\n\nbody: a: b\n',
+          );
+        var log = <String>[];
+
+        PluginBuilder(
+          workspace.options(),
+          environment: workspace.environment,
+          log: log.add,
+        ).build();
+
+        var warnings = log.where((line) => line.startsWith('Warning:'));
+        expect(warnings, hasLength(1));
+        expect(
+          warnings.single,
+          allOf(contains('"broken"'), contains('YAML'), contains('line 3')),
+        );
+        expect(
+          workspace.exists('/out/vscode/demo/skills/broken/SKILL.md'),
+          isTrue,
+        );
+      },
+    );
+
     test('each harness folder holds exactly its own client files', () {
       workspace.builder(workspace.options()).build();
 
@@ -36,6 +165,7 @@ void main() {
           'demo/plugin.json'.withPrefix('codex'),
           'demo/.codex/agents/test-writer.toml'.withPrefix('codex'),
           ..._skills('codex/demo'),
+          '.github/plugin/marketplace.json'.withPrefix('vscode'),
           'demo/plugin.json'.withPrefix('vscode'),
           'demo/com.github.copilot/agents/test-writer.agent.md'.withPrefix(
             'vscode',
@@ -46,6 +176,102 @@ void main() {
         ]..sort(),
       );
     });
+
+    test('the source executables/ folder goes, byte for byte, into each harness package', () {
+      var bytes = [0, 255, 10, 13, 77, 90];
+      workspace.fileSystem.file('/src/executables/sub/tool.exe')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(bytes);
+      workspace.builder(workspace.options()).build();
+
+      for (var id in ['claude', 'codex', 'vscode', 'portable-v1.0']) {
+        expect(
+          workspace.fileSystem
+              .file('/out/$id/demo/executables/sub/tool.exe')
+              .readAsBytesSync(),
+          bytes,
+          reason: id,
+        );
+      }
+    });
+
+    test(
+      '--executables copies another folder into the package executables/',
+      () {
+        workspace.fileSystem.file('/bin_extra/tool.exe')
+          ..createSync(recursive: true)
+          ..writeAsBytesSync([1, 2, 3]);
+        workspace
+            .builder(workspace.options(extra: ['--executables', '/bin_extra']))
+            .build();
+
+        expect(
+          workspace.fileSystem
+              .file('/out/claude/demo/executables/tool.exe')
+              .readAsBytesSync(),
+          [1, 2, 3],
+        );
+      },
+    );
+
+    test('--executables takes precedence over the source executables/', () {
+      workspace
+        ..write('/src/executables/origin.exe', 'origin')
+        ..write('/bin_extra/custom.exe', 'custom');
+
+      workspace
+          .builder(workspace.options(extra: ['--executables', '/bin_extra']))
+          .build();
+
+      expect(
+        workspace.exists('/out/claude/demo/executables/origin.exe'),
+        isFalse,
+      );
+      expect(
+        workspace.read('/out/claude/demo/executables/custom.exe'),
+        'custom',
+      );
+    });
+
+    test('--executables may point to a missing folder', () {
+      workspace
+          .builder(workspace.options(extra: ['--executables', '/nowhere']))
+          .build();
+
+      expect(workspace.exists('/out/claude/demo/executables'), isFalse);
+    });
+
+    test('without executables/ in the source, the package gets no folder', () {
+      workspace.builder(workspace.options()).build();
+
+      expect(workspace.exists('/out/claude/demo/executables'), isFalse);
+    });
+
+    test(
+      'an MCP command in executables/ becomes ./ in the portable format',
+      () {
+        workspace
+          ..write(
+            '/src/mcp.json',
+            '{"mcpServers": {"dart": {"command": '
+                r'"${CLAUDE_PLUGIN_ROOT}/executables/tool.exe"}}}',
+          )
+          ..write('/src/executables/tool.exe', 'x');
+        workspace
+            .builder(workspace.options(extra: ['--mcp', '/src/mcp.json']))
+            .build();
+
+        var servers =
+            workspace.readJson('/out/codex/demo/mcp.json')['mcpServers']
+                as Map<String, dynamic>;
+        var command = (servers['dart'] as Map<String, dynamic>)['command'];
+        expect(command, './executables/tool.exe');
+        expect(
+          workspace.exists('/out/codex/demo/executables/tool.exe'),
+          isTrue,
+        );
+      },
+    );
 
     test("MCP config lands in each client's own file", () {
       workspace.write(
@@ -116,6 +342,42 @@ void main() {
       expect(workspace.readJson('/out/claude/demo/.mcp.json')['mcpServers'], {
         'live': {'type': 'ws', 'url': 'wss://x.dev'},
       });
+    });
+
+    test('malformed MCP JSON is reported as a build error', () {
+      workspace.write('/src/mcp.json', '{"mcpServers":');
+
+      expect(
+        () => workspace
+            .builder(workspace.options(extra: ['--mcp', '/src/mcp.json']))
+            .build(),
+        throwsA(
+          isA<BuildException>().having(
+            (e) => e.message,
+            'message',
+            contains('malformed JSON MCP config'),
+          ),
+        ),
+      );
+      expect(workspace.exists('/out'), isFalse);
+    });
+
+    test('MCP JSON that is not an object is reported as a build error', () {
+      workspace.write('/src/mcp.json', '[]');
+
+      expect(
+        () => workspace
+            .builder(workspace.options(extra: ['--mcp', '/src/mcp.json']))
+            .build(),
+        throwsA(
+          isA<BuildException>().having(
+            (e) => e.message,
+            'message',
+            contains('the MCP config must be a JSON object'),
+          ),
+        ),
+      );
+      expect(workspace.exists('/out'), isFalse);
     });
 
     test('writes nothing outside the output folder', () {
@@ -394,7 +656,7 @@ void main() {
     test('--files picks the selection; the config key works too', () {
       FileSelection selection(List<String> args) => BuildOptions.parse(
         ['--source', '/src', '--name', 'demo', ...args],
-        provider: workspace.provider,
+        fileSystem: workspace.fileSystem,
         workingDirectory: '/',
       ).fileSelection;
 
@@ -410,7 +672,7 @@ void main() {
       FileSelection parse(List<String> args) => BuildOptions.parse([
         ...config,
         ...args,
-      ], provider: workspace.provider).fileSelection;
+      ], fileSystem: workspace.fileSystem).fileSelection;
       expect(parse([]), FileSelection.unignored);
       expect(parse(['--files', 'tracked']), FileSelection.tracked);
     });
@@ -424,7 +686,7 @@ void main() {
           'demo',
           '--files',
           'some',
-        ], provider: workspace.provider),
+        ], fileSystem: workspace.fileSystem),
         throwsA(isA<BuildException>()),
       );
     });
@@ -439,7 +701,7 @@ void main() {
         () => BuildOptions.parse([
           '--config',
           '/project/plugin.config.json',
-        ], provider: workspace.provider),
+        ], fileSystem: workspace.fileSystem),
         throwsA(
           isA<BuildException>().having(
             (e) => e.message,
@@ -631,6 +893,66 @@ void main() {
       expect(workspace.exists('/src/skills/alpha/SKILL.md'), isTrue);
     });
 
+    test(
+      'refuses to clean when out contains the source executables folder',
+      () {
+        workspace
+          ..write('/src/executables/tool.exe', 'binary')
+          ..write('/out/stale.txt', 'old');
+
+        expect(
+          () => workspace
+              .builder(
+                workspace.options(
+                  extra: ['--out', '/src/executables', '--clean', '--yes'],
+                ),
+              )
+              .build(),
+          throwsA(
+            isA<BuildException>().having(
+              (e) => e.message,
+              'message',
+              contains('--clean would delete'),
+            ),
+          ),
+        );
+        expect(workspace.exists('/src/executables/tool.exe'), isTrue);
+        expect(workspace.exists('/out/stale.txt'), isTrue);
+      },
+    );
+
+    test('refuses to clean when out contains the --executables folder', () {
+      workspace
+        ..write('/bin_extra/tool.exe', 'binary')
+        ..write('/out/stale.txt', 'old');
+
+      expect(
+        () => workspace
+            .builder(
+              workspace.options(
+                extra: [
+                  '--executables',
+                  '/bin_extra',
+                  '--out',
+                  '/bin_extra',
+                  '--clean',
+                  '--yes',
+                ],
+              ),
+            )
+            .build(),
+        throwsA(
+          isA<BuildException>().having(
+            (e) => e.message,
+            'message',
+            contains('--clean would delete'),
+          ),
+        ),
+      );
+      expect(workspace.exists('/bin_extra/tool.exe'), isTrue);
+      expect(workspace.exists('/out/stale.txt'), isTrue);
+    });
+
     test('without it, existing output is kept', () {
       workspace.write('/out/stale.txt', 'old');
 
@@ -643,7 +965,7 @@ void main() {
   group('command line', () {
     BuildOptions parse(List<String> args) => BuildOptions.parse(
       args,
-      provider: workspace.provider,
+      fileSystem: workspace.fileSystem,
       workingDirectory: '/',
     );
     var required = ['--source', '/src', '--name', 'demo'];
@@ -754,6 +1076,7 @@ void main() {
         '--source',
         '--name',
         '--out',
+        '--executables',
         '--targets',
         '--exclude',
         '--files',
@@ -766,6 +1089,59 @@ void main() {
   });
 
   group('config file', () {
+    test('the executables key resolves the folder relative to the config', () {
+      workspace
+        ..write('/project/bin/tool.exe', 'binary')
+        ..write(
+          '/project/plugin.config.json',
+          '{"name": "from-config", "source": "/src", '
+              '"executables": "bin"}',
+        );
+
+      var options = BuildOptions.parse([
+        '--config',
+        '/project/plugin.config.json',
+      ], fileSystem: workspace.fileSystem);
+
+      expect(options.executables?.path, '/project/bin');
+    });
+
+    test('malformed JSON in the config is a parser failure', () {
+      workspace.write('/project/plugin.config.json', '{"name":');
+
+      expect(
+        () => BuildOptions.parse([
+          '--config',
+          '/project/plugin.config.json',
+        ], fileSystem: workspace.fileSystem),
+        throwsA(
+          isA<BuildException>().having(
+            (e) => e.message,
+            'message',
+            contains('malformed JSON config'),
+          ),
+        ),
+      );
+    });
+
+    test('JSON that is not an object is a type failure', () {
+      workspace.write('/project/plugin.config.json', '[]');
+
+      expect(
+        () => BuildOptions.parse([
+          '--config',
+          '/project/plugin.config.json',
+        ], fileSystem: workspace.fileSystem),
+        throwsA(
+          isA<BuildException>().having(
+            (e) => e.message,
+            'message',
+            'the config must be a JSON object',
+          ),
+        ),
+      );
+    });
+
     test('relative paths resolve against the config directory', () {
       workspace.write(
         '/project/plugin.config.json',
@@ -776,7 +1152,7 @@ void main() {
 
       var options = BuildOptions.parse(
         ['--config', '/project/plugin.config.json', '--version', '9.9.9'],
-        provider: workspace.provider,
+        fileSystem: workspace.fileSystem,
         workingDirectory: '/elsewhere',
       );
 
@@ -794,7 +1170,7 @@ void main() {
         () => BuildOptions.parse([
           '--config',
           '/nope.json',
-        ], provider: workspace.provider),
+        ], fileSystem: workspace.fileSystem),
         throwsA(isA<BuildException>()),
       );
     });

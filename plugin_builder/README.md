@@ -2,15 +2,16 @@
 
 Builds a plugin package from a collection of skills, agents and global
 instructions, as one self-contained folder per client (Claude Code, Codex,
-VS Code/Copilot, plus a vendor-neutral one). Pure Dart, no runtime
-dependencies. The design and the platform research behind it are in
+VS Code/Copilot, plus a vendor-neutral one). Pure Dart; needs SDK 3.13 or
+later. The design and the platform research behind it are in
 [`specs/cross-platform-plugin-packaging.md`](specs/cross-platform-plugin-packaging.md).
 
 ## Usage
 
 Run from this folder (`dart pub get` once first). The source collection is any
-folder with a `skills/` directory (and optionally `agents/`, a prompts file and
-an MCP config); it does not have to live next to this tool.
+folder with a `skills/` directory (and optionally `agents/`, `executables/`
+(copied into the package), a prompts file and an MCP config); it does not have
+to live next to this tool.
 
 ```bash
 dart run plugin_builder:build_plugin --config path/to/plugin.config.json --clean
@@ -47,6 +48,7 @@ Flags are parsed with `package:args`; `--help` prints the full generated list. U
 | `--out <dir>` | Output directory, default `dist`; one folder per target inside |
 | `--targets a,b` | Harness ids to build, default all |
 | `--list-targets` | Print the supported targets with a one-line description and exit |
+| `--executables <dir>` | Binaries copied to the package's `executables/`, default `<source>/executables` |
 | `--agents <dir>` | Agent definitions, default `<source>/agents`; a missing folder means no agents |
 | `--prompts <file>` | Wrapped as the `global-instructions` skill |
 | `--mcp <file>` | MCP server config to bundle |
@@ -83,6 +85,38 @@ reads. `install.sh` (POSIX `sh`) and `install.ps1` (PowerShell) register the
 marketplace and install the plugin; the Codex one first copies the agent
 `.toml` files into `~/.codex/agents`, because Codex loads no plugin agents.
 
+The build warns, without failing, about skills Copilot would refuse to load:
+frontmatter that is not valid YAML, or a description longer than 1024
+characters.
+
+## Installing a marketplace
+
+Two executables handle a marketplace published in a Git repository. Without
+`--apply`, both only simulate.
+
+```bash
+dart run plugin_builder:install_marketplace --url <url> --name <marketplace> --plugin <plugin> [--apply]
+dart run plugin_builder:install_marketplace --uninstall --name <marketplace> [--url <url>] [--apply]
+dart run plugin_builder:update_marketplace --name <marketplace> [--apply]
+```
+
+`install_marketplace` installs, updates or (with `--uninstall`) removes;
+`update_marketplace` only updates what is already installed.
+
+| Flag | Executable | Meaning |
+| --- | --- | --- |
+| `--name <marketplace>` | both | Marketplace name (required); `update_marketplace` accepts several |
+| `--url <url>` | install | Marketplace repository (required unless `--uninstall`) |
+| `--plugin <name>` | install | Plugin to install (required unless `--uninstall`) |
+| `--uninstall` | install | Remove the marketplace and all its plugins |
+| `--client a,b` | both | `claude-code`, `claude-desktop`, `codex`, `vscode`; default all. `update_marketplace` has no `claude-desktop` |
+| `--ref-claude`, `--ref-codex`, `--ref-vscode` | install | Branch, tag or SHA each client reads; default `claude`, `codex`, `vscode` |
+| `--apply` | both | Make the changes |
+| `--yes`, `-y` | install | Skip the confirmations |
+| `--help`, `-h` | both | List the options |
+
+Both exit with `0` ok, `1` a client failed, `64` bad arguments.
+
 ## How it is built
 
 ```mermaid
@@ -100,7 +134,7 @@ and calls `emit`. Everything client-specific lives in a `Harness`:
 | --- | --- |
 | `claude` | `.claude-plugin/plugin.json`, `agents/*.md`, `.mcp.json`, marketplace, install scripts |
 | `codex` | `plugin.json`, `mcp.json`, `.codex/agents/*.toml`, marketplace, install scripts |
-| `vscode` | `plugin.json`, `mcp.json`, `com.github.copilot/agents/*.agent.md` |
+| `vscode` | `plugin.json`, `mcp.json`, `com.github.copilot/agents/*.agent.md`, `.github/plugin/marketplace.json` at the root |
 | `portable-v1.0` | `plugin.json`, `mcp.json` (Agent Plugins 1.0; the id carries the format version) |
 
 ## MCP servers
@@ -130,6 +164,9 @@ unaffected. Details in the spec.
 
 ```text
 bin/build_plugin.dart          CLI: parse flags, run the builder, map errors to exit codes
+bin/install_marketplace.dart   CLI: install, update or remove a marketplace in the AI clients
+bin/update_marketplace.dart    CLI: update the installed plugins of a marketplace
+lib/src/marketplace/           One client per AI tool, command running, confirmations
 lib/plugin_builder.dart        Public API
 lib/src/plugin_builder.dart    Core: validation, skills, per-harness loop
 lib/src/harness.dart           Harness interface and HarnessContext
@@ -155,9 +192,9 @@ dart analyze
 dart format lib bin test
 ```
 
-Files go through the analyzer's `ResourceProvider` (`BuildOptions` holds
-`Folder`/`File` objects), so tests build into a `MemoryResourceProvider` and
+Files go through `package:file`'s `FileSystem` (`BuildOptions` holds
+`Directory`/`File` objects), so tests build into a `MemoryFileSystem` and
 assert exactly which files land where (`test/support/memory_workspace.dart`).
 Git and `chmod` are the only things reached outside it, through
 `BuildEnvironment`; tests replace both. One test runs against the real file
-system to cover the physical provider.
+system.

@@ -7,6 +7,12 @@ const String _claudeRoot = r'${CLAUDE_PLUGIN_ROOT}';
 const String _claudeData = r'${CLAUDE_PLUGIN_DATA}';
 const String _portableRoot = r'${PLUGIN_ROOT}';
 const String _portableData = r'${PLUGIN_DATA}';
+const List<String> _pluginMarkers = [
+  _claudeRoot,
+  _claudeData,
+  _portableRoot,
+  _portableData,
+];
 
 const Map<String, Set<String>> _allowedFields = {
   'stdio': {'type', 'command', 'args', 'env', 'cwd'},
@@ -22,9 +28,10 @@ const Map<String, Set<String>> _allowedFields = {
 /// - `type` is required: `http` becomes `streamable-http`, a missing one is
 ///   inferred (`url` means `streamable-http`, else `stdio`), and `ws` or any
 ///   other value cannot be expressed.
-/// - Claude's plugin-root and plugin-data placeholders become the portable
-///   ones, but only where the format expands them: `args`, `env` values and
-///   `cwd`. A leading `${CLAUDE_PLUGIN_ROOT}/` in `command` becomes `./`.
+/// - The plugin-root and plugin-data placeholders (the neutral `${PLUGIN_ROOT}`
+///   or Claude's `${CLAUDE_PLUGIN_ROOT}`) become the portable ones, but only
+///   where the format expands them: `args`, `env` values and `cwd`. A root at
+///   the start of `command` becomes `./`.
 /// - Every server variant is closed: a field it does not define is an error.
 ///
 /// Throws a [BuildException] listing every server that cannot be converted.
@@ -46,7 +53,7 @@ Map<String, dynamic> portableMcp(Map<String, dynamic> servers) {
 
 /// Converts one server, recording what cannot be converted in [problems].
 class _Conversion {
-  _Conversion(this.name, this.server, this.problems);
+  new(this.name, this.server, this.problems);
 
   final String name;
   final Object? server;
@@ -99,17 +106,22 @@ class _Conversion {
 
   String _command(Object? value) {
     var command = _string(value, 'command');
-    if (command.startsWith('$_claudeRoot/')) {
-      command = './${command.substring(_claudeRoot.length + 1)}';
+    for (var root in [_portableRoot, _claudeRoot]) {
+      if (command.startsWith('$root/')) {
+        command = './${command.substring(root.length + 1)}';
+      }
     }
-    if (command.contains(_claudeRoot) || command.contains(_claudeData)) {
+    if (_pluginMarkers.any(command.contains)) {
       _problem(
         'command "$command" uses a plugin placeholder, which the portable '
         'format does not expand in "command" (use a ./ path)',
       );
     } else if (RegExp(r'\s').hasMatch(command)) {
       _problem('command "$command" must be one executable, not a shell string');
-    } else if (command.contains('/') && !command.startsWith('./')) {
+    } else if (command.contains(r'\') ||
+        RegExp('^[A-Za-z]:').hasMatch(command) ||
+        (command.contains('/') && !command.startsWith('./')) ||
+        command.split('/').contains('..')) {
       _problem(
         'command "$command" must be a bare executable name or a ./ plugin '
         'path',
@@ -136,7 +148,7 @@ class _Conversion {
 
   String _url(Object? value) {
     var url = _string(value, 'url');
-    if (url.contains(r'${CLAUDE_PLUGIN_')) {
+    if (_pluginMarkers.any(url.contains)) {
       _problem('url "$url" uses a plugin placeholder, which is not expanded');
     }
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
@@ -148,7 +160,7 @@ class _Conversion {
   Map<String, String> _headers(Object? value) {
     var headers = _stringMap(value, 'headers');
     for (var entry in headers.entries) {
-      if (entry.value.contains(r'${CLAUDE_PLUGIN_')) {
+      if (_pluginMarkers.any(entry.value.contains)) {
         _problem(
           'header "${entry.key}" uses a plugin placeholder, which is not '
           'expanded',

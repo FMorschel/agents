@@ -1,13 +1,15 @@
 import 'dart:convert';
 
-import 'package:analyzer/file_system/file_system.dart';
-import 'package:analyzer/file_system/memory_file_system.dart';
+import 'package:file/file.dart';
+import 'package:file/memory.dart';
 import 'package:plugin_builder/plugin_builder.dart';
+
+import 'test_file_system.dart';
 
 /// An in-memory file system with a small source collection at `/src`, built
 /// into `/out`, plus helpers to inspect what a build wrote.
 class MemoryWorkspace {
-  MemoryWorkspace() {
+  new() {
     write('/src/skills/alpha/SKILL.md', '---\nname: alpha\n---\nBody');
     write('/src/skills/alpha/notes/extra.md', 'support file');
     write('/src/skills/private/SKILL.md', '---\nname: private\n---\nSecret');
@@ -19,7 +21,7 @@ class MemoryWorkspace {
     write('/src/prompts.md', '# Global rules');
   }
 
-  final MemoryResourceProvider provider = MemoryResourceProvider();
+  final MemoryFileSystem fileSystem = MemoryFileSystem();
 
   /// Executable files the build asked for, in order.
   final List<String> madeExecutable = [];
@@ -30,14 +32,15 @@ class MemoryWorkspace {
     makeExecutable: madeExecutable.add,
   );
 
-  void write(String path, String content) => provider.newFile(path, content);
+  void write(String path, String content) => fileSystem.write(path, content);
 
-  String read(String path) => provider.getFile(path).readAsStringSync();
+  String read(String path) => fileSystem.file(path).readAsStringSync();
 
   Map<String, dynamic> readJson(String path) =>
       jsonDecode(read(path)) as Map<String, dynamic>;
 
-  bool exists(String path) => provider.getResource(path).exists;
+  bool exists(String path) =>
+      fileSystem.typeSync(path) != FileSystemEntityType.notFound;
 
   /// Options for building `/src` into `/out`; [extra] adds or overrides flags.
   BuildOptions options({List<String> extra = const [], String name = 'demo'}) =>
@@ -56,7 +59,7 @@ class MemoryWorkspace {
           // A repeated option keeps its last value, so overrides go last.
           ...extra,
         ],
-        provider: provider,
+        fileSystem: fileSystem,
         workingDirectory: '/',
       );
 
@@ -72,17 +75,17 @@ class MemoryWorkspace {
 
   /// Every file under [folder], relative to it, `/`-separated and sorted.
   List<String> filesUnder(String folder) {
-    var root = provider.getFolder(folder);
-    if (!root.exists) return const [];
-    var context = provider.pathContext;
+    var root = fileSystem.directory(folder);
+    if (!root.existsSync()) return const [];
+    var context = fileSystem.path;
     return [
       for (final file in _files(root))
         context.relative(file.path, from: root.path).replaceAll(r'\', '/'),
     ]..sort();
   }
 
-  List<File> _files(Folder folder) => [
-    for (final entity in folder.getChildren())
-      if (entity is Folder) ..._files(entity) else entity as File,
+  List<File> _files(Directory folder) => [
+    for (final entity in folder.listSync())
+      if (entity is Directory) ..._files(entity) else entity as File,
   ];
 }

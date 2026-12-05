@@ -7,7 +7,7 @@ const String installRoot = '{root}';
 /// One step of a generated install script. The same steps render to both
 /// `install.sh` and `install.ps1`.
 sealed class InstallStep {
-  const InstallStep(this.description);
+  const new(this.description);
 
   /// Announced before the step runs.
   final String description;
@@ -17,7 +17,7 @@ sealed class InstallStep {
 /// is not on the PATH or exits non-zero. An argument equal to [installRoot]
 /// becomes the marketplace root's absolute path.
 final class RunCommand extends InstallStep {
-  const RunCommand(super.description, this.executable, this.args);
+  const new(super.description, this.executable, this.args);
 
   final String executable;
   final List<String> args;
@@ -26,7 +26,7 @@ final class RunCommand extends InstallStep {
 /// Copies the files matching [pattern] in [from] (relative to the marketplace
 /// root, `/`-separated) into [destination], creating it first.
 final class CopyFiles extends InstallStep {
-  const CopyFiles(
+  const new(
     super.description, {
     required this.from,
     required this.pattern,
@@ -46,7 +46,7 @@ final class CopyFiles extends InstallStep {
 /// from `~/.profile`, is kept. With no terminal to ask on the step is skipped
 /// with a message.
 final class PromptEnvVar extends InstallStep {
-  PromptEnvVar(String name)
+  new(String name)
     : assert(
         RegExp(r'^[A-Za-z_][A-Za-z0-9_]*$').hasMatch(name),
         'not an environment variable name: $name',
@@ -89,7 +89,7 @@ final RegExp _placeholder = RegExp(r'\$\{([A-Za-z_][A-Za-z0-9_]*)\}');
 /// A directory under the user's home that an environment variable can
 /// relocate, e.g. `$CODEX_HOME/agents` defaulting to `~/.codex/agents`.
 final class HomeDirectory {
-  const HomeDirectory({
+  const new({
     required this.envVar,
     required this.homeFallback,
     required this.subdirectory,
@@ -201,13 +201,14 @@ String renderPowerShellInstaller(
     out
       ..writeln()
       ..writeln(
-        'Write-Host ${_ps('[${i + 1}/${steps.length}] ${step.description}')}',
+        'Write-Host ${_ps('[${i + 1}/${steps.length}] '
+        '${_withoutAccents(step.description)}')}',
       );
     switch (step) {
       case RunCommand():
         out
           ..writeln(
-            'if (-not (Get-Command ${_ps(step.executable)} '
+            'if (-not (Get-Command${_ps(step.executable)} '
             '-ErrorAction SilentlyContinue)) { '
             "throw ${_ps('install: ${step.executable} not found on PATH')} }",
           )
@@ -316,5 +317,19 @@ String _psArgs(List<String> args) => [
   for (final arg in args)
     if (arg == installRoot) r'$Here' else _ps(arg),
 ].join(' ');
+
+/// [value] with accented letters replaced by plain ones: Windows PowerShell 5.1
+/// reads a BOM-less script as ANSI, which would garble them.
+String _withoutAccents(String value) {
+  const from = 'áàâãäéèêëíìîïóòôõöúùûüçñÁÀÂÃÄÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑ';
+  const to = 'aaaaaeeeeiiiiooooouuuucnAAAAAEEEEIIIIOOOOOUUUUCN';
+  var out = StringBuffer();
+  for (var rune in value.runes) {
+    var char = String.fromCharCode(rune);
+    var index = from.indexOf(char);
+    out.write(index < 0 ? char : to[index]);
+  }
+  return out.toString();
+}
 
 String _ps(String value) => "'${value.replaceAll("'", "''")}'";

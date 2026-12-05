@@ -8,7 +8,7 @@ import '../options.dart';
 /// Claude Code: `.claude-plugin/plugin.json`, `agents/*.md`, `.mcp.json`, a
 /// marketplace file and install scripts.
 class ClaudeHarness implements Harness {
-  const ClaudeHarness();
+  const new();
 
   @override
   String get id => 'claude';
@@ -35,7 +35,7 @@ class ClaudeHarness implements Harness {
     }
     context.writeJsonInRoot(
       '.claude-plugin/marketplace.json',
-      _marketplace(options),
+      options.marketplaceCatalog(),
     );
     writeInstallScripts(context, [
       ...envVarPrompts(servers),
@@ -59,19 +59,6 @@ Map<String, dynamic> _manifest(BuildOptions options) => {
   'version': options.version,
   if (options.description != null) 'description': options.description,
   if (options.author != null) 'author': {'name': options.author},
-};
-
-Map<String, dynamic> _marketplace(BuildOptions options) => {
-  'name': options.marketplace,
-  if (options.description != null) 'description': options.description,
-  'owner': {'name': options.author ?? options.marketplace},
-  'plugins': [
-    {
-      'name': options.name,
-      'source': './${options.name}',
-      if (options.description != null) 'description': options.description,
-    },
-  ],
 };
 
 /// Claude Code `agents/<name>.md`: every field passes through unchanged.

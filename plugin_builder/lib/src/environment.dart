@@ -4,29 +4,27 @@ import 'dart:io';
 /// `/`-separated: the tracked ones, plus the untracked ones that `.gitignore`
 /// does not ignore when [includeUntracked] is set. Null when [collectionRoot]
 /// is not inside a git repository (or git is unavailable).
-typedef GitFilesLookup =
-    List<String>? Function(
-      String collectionRoot,
-      String directory, {
-      required bool includeUntracked,
-    });
+typedef GitFilesLookup = List<String>? Function(
+  String collectionRoot,
+  String directory, {
+  required bool includeUntracked,
+});
 
 /// Makes the file at an absolute path executable.
 typedef MakeExecutable = void Function(String path);
 
 /// The parts of the host the builder reaches outside its file system: git and
-/// file modes. Files themselves go through the `ResourceProvider` of the
-/// options' folders, so tests can swap in an in-memory one and these two
-/// callbacks.
+/// file modes. Files themselves go through the `FileSystem` of the options'
+/// folders, so tests can swap in an in-memory one and these two callbacks.
 class BuildEnvironment {
-  const BuildEnvironment({
+  const new({
     this.gitFiles = gitListFiles,
     this.makeExecutable = chmodExecutable,
   });
 
   /// An environment with no git and no file modes: everything ships, nothing
   /// is chmod-ed.
-  const BuildEnvironment.inert() : gitFiles = _noGit, makeExecutable = _noChmod;
+  const new inert() : gitFiles = _noGit, makeExecutable = _noChmod;
 
   final GitFilesLookup gitFiles;
   final MakeExecutable makeExecutable;
@@ -82,7 +80,10 @@ String? _relative(String path, String from) {
 }
 
 String _normalize(String path) =>
-    Uri.file(Directory(path).absolute.path).normalizePath().toFilePath();
+    Uri.file(Directory(path).absolute.path)
+        .normalizePath()
+        .toFilePath()
+        .replaceAll(r'\', '/');
 
 String? _git(List<String> args) {
   var result = Process.runSync('git', args);

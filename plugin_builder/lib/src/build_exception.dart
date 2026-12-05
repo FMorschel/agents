@@ -1,6 +1,6 @@
 /// A failure the CLI reports to the user without a stack trace.
 class BuildException implements Exception {
-  const BuildException(this.message, {this.exitCode = usageExitCode});
+  const new(this.message, {this.exitCode = usageExitCode});
 
   /// Exit code for bad arguments or a missing config/source.
   static const int usageExitCode = 64;

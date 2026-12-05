@@ -14,6 +14,25 @@ Map<String, dynamic> portableManifest(BuildOptions options) => {
   if (options.license != null) 'license': options.license,
 };
 
+/// The `marketplace.json` in the format Claude Code and VS Code read.
+extension MarketplaceCatalog on BuildOptions {
+  /// The catalog with the collection's single plugin. With [withVersion], the
+  /// plugin entry carries the version.
+  Map<String, dynamic> marketplaceCatalog({bool withVersion = false}) => {
+    'name': marketplace,
+    if (description != null) 'description': description,
+    'owner': {'name': author ?? marketplace},
+    'plugins': [
+      {
+        'name': name,
+        'source': './$name',
+        if (description != null) 'description': description,
+        if (withVersion) 'version': version,
+      },
+    ],
+  };
+}
+
 /// The server map of an MCP config, whether or not it is wrapped in
 /// `mcpServers`.
 Map<String, dynamic> mcpServers(Map<String, dynamic> raw) {
@@ -22,7 +41,18 @@ Map<String, dynamic> mcpServers(Map<String, dynamic> raw) {
   return raw;
 }
 
-/// Claude's `.mcp.json`.
+/// Claude's `.mcp.json`. The neutral `${PLUGIN_ROOT}` and `${PLUGIN_DATA}`
+/// placeholders of the source become Claude's.
 Map<String, dynamic> claudeMcp(Map<String, dynamic> servers) => {
-  'mcpServers': servers,
+  'mcpServers': _forClaude(servers),
+};
+
+Object? _forClaude(Object? json) => switch (json) {
+  String() =>
+    json
+        .replaceAll(r'${PLUGIN_ROOT}', r'${CLAUDE_PLUGIN_ROOT}')
+        .replaceAll(r'${PLUGIN_DATA}', r'${CLAUDE_PLUGIN_DATA}'),
+  Map() => json.map((k, v) => MapEntry(k, _forClaude(v))),
+  List() => [for (final item in json) _forClaude(item)],
+  _ => json,
 };

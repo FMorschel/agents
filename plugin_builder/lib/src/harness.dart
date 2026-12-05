@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'package:analyzer/file_system/file_system.dart';
+
+import 'package:file/file.dart';
 
 import 'agent.dart';
 import 'environment.dart';
@@ -33,16 +34,15 @@ abstract interface class Harness {
 /// What a [Harness] sees while emitting: the parsed collection and helpers
 /// that write inside its own output folder.
 class HarnessContext {
-  HarnessContext({
+  new({
     required this.options,
     required this.agents,
     required this.mcpServers,
     required this.root,
     required this.environment,
-    required void Function(String) log,
-    required void Function(String) verbose,
-  }) : _log = log,
-       _verbose = verbose;
+    required this._log,
+    required this._verbose,
+  });
 
   final BuildOptions options;
 
@@ -53,7 +53,7 @@ class HarnessContext {
   final Map<String, dynamic>? mcpServers;
 
   /// This harness' marketplace root (`out/<id>`).
-  final Folder root;
+  final Directory root;
 
   final BuildEnvironment environment;
 
@@ -61,7 +61,7 @@ class HarnessContext {
   final void Function(String) _verbose;
 
   /// The plugin package (`root/<plugin name>`).
-  Folder get package => root.getFolder(options.name);
+  Directory get package => root.childDirectory(options.name);
 
   /// Writes [content] to [path] inside the package.
   void writeInPackage(String path, String content) =>
@@ -84,11 +84,11 @@ class HarnessContext {
 
   /// Marks the file at [path] inside the marketplace root executable.
   void markExecutableInRoot(String path) =>
-      environment.makeExecutable(root.getFile(path).path);
+      environment.makeExecutable(root.childFile(path).path);
 
-  void _write(Folder base, String path, String content) {
-    base.getFile(path)
-      ..parent.create()
+  void _write(Directory base, String path, String content) {
+    base.childFile(path)
+      ..parent.createSync(recursive: true)
       ..writeAsStringSync(content);
     _log('Wrote $path');
   }

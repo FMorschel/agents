@@ -6,7 +6,7 @@ import '../portable_mcp.dart';
 /// next to the skills. Carries no agents. The id carries the format version,
 /// so a later Agent Plugins version can be added beside it.
 class PortableHarness implements Harness {
-  const PortableHarness();
+  const new();
 
   @override
   String get id => 'portable-v1.0';

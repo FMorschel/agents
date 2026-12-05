@@ -10,7 +10,7 @@ import 'portable.dart';
 /// Codex has no plugin agents component; it reads agents only from
 /// `~/.codex/agents`, so the install scripts copy the `.toml` files there.
 class CodexHarness implements Harness {
-  const CodexHarness();
+  const new();
 
   @override
   String get id => 'codex';

@@ -1,4 +1,4 @@
-import 'package:analyzer/file_system/file_system.dart';
+import 'package:file/file.dart';
 
 import 'environment.dart';
 import 'options.dart';
@@ -9,7 +9,7 @@ import 'options.dart';
 /// [selection] decides which files are candidates (see [FileSelection]);
 /// [exclude]d skill folders are then removed whatever the selection.
 class SkillSource {
-  SkillSource({
+  new({
     required this.collectionRoot,
     required this.directory,
     required GitFilesLookup gitFiles,
@@ -17,8 +17,8 @@ class SkillSource {
     this.exclude = const [],
   }) : _all = _candidates(collectionRoot, directory, gitFiles, selection);
 
-  final Folder collectionRoot;
-  final Folder directory;
+  final Directory collectionRoot;
+  final Directory directory;
   final FileSelection selection;
   final List<String> exclude;
 
@@ -37,8 +37,8 @@ class SkillSource {
 
   /// Copies the shippable files into [target], reporting each through
   /// [onCopied].
-  void copyTo(Folder target, {void Function(String)? onCopied}) {
-    target.create();
+  void copyTo(Directory target, {void Function(String)? onCopied}) {
+    target.createSync(recursive: true);
     for (var name in {
       for (final path in _all)
         if (_skillOf(path) case var name? when exclude.contains(name)) name,
@@ -46,10 +46,10 @@ class SkillSource {
       onCopied?.call('skipped $name (excluded)');
     }
     for (var relative in _shipped) {
-      var from = directory.getFile(relative);
-      if (!from.exists) continue;
-      var to = target.getFile(relative);
-      to.parent.create();
+      var from = directory.childFile(relative);
+      if (!from.existsSync()) continue;
+      var to = target.childFile(relative);
+      to.parent.createSync(recursive: true);
       to.writeAsBytesSync(from.readAsBytesSync());
       onCopied?.call(relative);
     }
@@ -64,8 +64,8 @@ String? _skillOf(String path) {
 }
 
 List<String> _candidates(
-  Folder collectionRoot,
-  Folder directory,
+  Directory collectionRoot,
+  Directory directory,
   GitFilesLookup gitFiles,
   FileSelection selection,
 ) {
@@ -80,10 +80,10 @@ List<String> _candidates(
   return _filesOnDisk(directory, '');
 }
 
-List<String> _filesOnDisk(Folder folder, String prefix) => [
-  for (final entity in folder.getChildren())
-    if (entity is Folder)
-      ..._filesOnDisk(entity, '$prefix${entity.shortName}/')
+List<String> _filesOnDisk(Directory folder, String prefix) => [
+  for (final entity in folder.listSync())
+    if (entity is Directory)
+      ..._filesOnDisk(entity, '$prefix${entity.basename}/')
     else
-      '$prefix${entity.shortName}',
+      '$prefix${entity.basename}',
 ];
