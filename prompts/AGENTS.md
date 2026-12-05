@@ -48,6 +48,7 @@ When writing small/quick scripts, write them in Dart and save them to the quick 
 - Minimal scope doesn't mean lower quality. Correctness, tests for the requested behavior, regression tests for fixes, and the post-edit workflow are always part of it.
 - If something would do more than asked — "just because", for completeness, "while I'm here", for future flexibility, or to make things "more secure"/"more robust" when the request didn't mention that — don't do it. Mention it briefly and ask whether it's necessary; it stays out unless I say yes. Test cases are the exception (see Tests below).
 - This is a habit, not a ritual: no need to write out a formal MVC statement for ordinary tasks. The formal version (Outcome / Done when / Touches / Budget / Out of scope) lives in the `minimum-viable-change` skill and is used by the agent pipeline, or whenever a task is big enough that its scope needs pinning down.
+- Before attaching behavior to an operation (warn, confirm, validate or save when something is stopped, deleted, closed or left), load the `check-sibling-triggers` skill: it asks whether the other paths to that operation need it too.
 
 ## Architecture
 

@@ -1,6 +1,6 @@
 ---
 name: sweep-app-for-ui-pattern
-description: "Use when the user asks whether a UI behavior or pattern is applied everywhere in the app ('does every search box clear on escape', 'all dialogs have a cancel button', 'every list shows an empty state'), or after adding it to one place: find every instance in the code, then report each as covered or not. Companion to `check-ui-surface`."
+description: "Use when the user asks whether a UI behavior or pattern is applied everywhere in the app ('does every search box clear on escape', 'all dialogs have a cancel button', 'every list shows an empty state'), or after adding it to one place: find every instance in the code, then report each as covered or not. For behavior tied to an operation (warn or confirm when something is stopped, deleted or closed) rather than to a kind of widget, use `check-sibling-triggers`. Companion to `check-ui-surface`."
 ---
 
 ## Sweeping the app for a UI pattern

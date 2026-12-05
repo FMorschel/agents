@@ -60,6 +60,8 @@ A run doesn't always start from a blank page. Pick the entry point based on what
 
 ## Sizing the route by the MVC
 
+**Sibling-trigger questions come first.** If `task-structurer` lists an open question starting with `Sibling triggers:`, stop before picking a route and ask the human, in both modes (see [Mode switch](#mode-switch)). Send the answer back to `task-structurer` so the FRs and the MVC reflect it, and don't ask it again.
+
 After `task-structurer` (`A`) and `engineering-balance-critic` on its output (see [Mode switch](#mode-switch)), read the MVC's `Budget`:
 
 - **`small`** (one or two files, no new public API, no new component): skip `B`–`E`. Write the MVC block to `specs/plans/<run-id>.md` as a single implicit phase with one step (so resume still works), then run `F` → `G` → `H` (reduced set, see below) → `HB`. Skip `J` except `sensitive-data-agent` (implementation-time) when sensitive data is in scope. Then `L`.
@@ -214,7 +216,7 @@ Existing-feature entry has its own equivalent of the post-contract gate:
 
 - **Existing-feature checkpoint** (after `requirements-analyst`/`test-writer`, before joining at `H`): in human-gated mode, pause; package the reconstructed requirements doc (if produced), the new tests (if produced), both agents' "Needs human confirmation" checklists, and `test-writer`'s axis sweep for review — this is where a human decides whether the reconstructed intent is actually right before it's treated as ground truth for everything downstream.
 
-Requirements approval (`task-structurer`'s output) and plan skim (`step-planner`'s output, now at `specs/plans/<run-id>.md`) are lighter-weight checkpoints in human-gated mode — surfaced but not hard-blocking by default. In autonomous mode, none of these pause; the run only stops on a retry-cap failure, a `scope-arbiter` rejection with no valid path forward, the MVC budget tripwire, or the always-on `PB` phase boundary above.
+Requirements approval (`task-structurer`'s output) and plan skim (`step-planner`'s output, now at `specs/plans/<run-id>.md`) are lighter-weight checkpoints in human-gated mode — surfaced but not hard-blocking by default. In autonomous mode, none of these pause; the run only stops on a `Sibling triggers:` question (see [Sizing the route](#sizing-the-route-by-the-mvc)), a retry-cap failure, a `scope-arbiter` rejection with no valid path forward, the MVC budget tripwire, or the always-on `PB` phase boundary above.
 
 `engineering-balance-critic` runs after `task-structurer` and after `step-planner` in **both** modes. Its output rides with the requirements/plan report either way. Only the trim round (see [The pipeline](#the-pipeline)) acts on it automatically.
 
