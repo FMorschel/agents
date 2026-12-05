@@ -5,6 +5,8 @@ description: "Use when the user reports something broken, a failing case, a cras
 
 ## Hunting (and fixing) a bug
 
+Before editing existing code, load the `preserve-existing-code` skill, even for a one-line fix you make yourself.
+
 The orchestrator's *Bug hunt* entry point as a standalone flow. Do not spawn the `orchestrator` for the diagnosis; drive the two agents yourself.
 
 ### 1. Diagnose

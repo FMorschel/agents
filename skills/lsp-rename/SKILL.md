@@ -43,6 +43,8 @@ metadata:
 
 # lsp-rename: Safe Symbol Rename
 
+Before editing existing code, load the `preserve-existing-code` skill, even for a one-line rename made by hand without the language server.
+
 Renames a symbol across the workspace in two phases: preview first, then execute
 only after explicit confirmation. Never renames without showing impact.
 
