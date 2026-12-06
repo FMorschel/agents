@@ -8,7 +8,7 @@ description: "Use when the user asks for a behavior-preserving reorganization: s
 The orchestrator's *narrow: split/reorganize* route. The request is the MVC: state `Outcome` and `Touches` in one line and pass it to each agent.
 
 1. **Safety net first.** Existing tests must be green before you touch anything (`dart-edit-protocol`). If the target has no tests, say so and offer `improve-test-coverage` first; proceed only if the user accepts the risk.
-2. **`implementer`** performs the mechanical move/rename/extract. No behavior change, no new public API, nothing "while I'm here". Follow `edit-dart-class` and `design-dart-class` for class layout and `layered-architecture` (or the project's own architecture doc) for placement.
+2. **`implementer`** performs the mechanical move/rename/extract. For splitting a long function into parts, it follows `split-into-named-functions`. No behavior change, no new public API, nothing "while I'm here". Follow `edit-dart-class` and `design-dart-class` for class layout and `layered-architecture` (or the project's own architecture doc) for placement.
 3. **Review in parallel** (one message, multiple `Agent` calls) on the resulting diff:
    - `architecture-guardian`: new boundaries and dependency direction.
    - `convention-agent`: naming, file layout, import order.

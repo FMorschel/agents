@@ -57,6 +57,7 @@ When writing small/quick scripts, write them in Dart and save them to the quick 
 - Keep SOLID in mind as an overall guide, but don't treat it as mandatory: apply it where it pays off and skip it where it would be overengineering for the project's size.
 - Prefer composition over inheritance.
 - Before adding or specifying a new Dart class, top-level function or helper, load the `design-dart-class` skill: it decides where helpers go (no new top-level functions).
+- Before writing or changing a function or method that does more than one job (many statements, several steps, a block that needs a "what" comment, repeated code), load the `split-into-named-functions` skill: it splits the body into small named functions that each do one part.
 - Keep the public surface small: expose only what callers need and keep everything else private.
 - Design for testability: pure functions where possible, side effects at the edges.
 - Where practical, aim to make illegal states unrepresentable (sealed classes, enums, non-nullable types instead of flags and nullable fields kept in sync). This is a goal, not a requirement.
@@ -95,4 +96,4 @@ When writing small/quick scripts, write them in Dart and save them to the quick 
 
 - After editing `.dart` files, follow the `dart-edit-protocol` skill before reporting the task done. For other languages (TypeScript/Angular, Java, Ruby), the analyzer, formatter and test commands are in the `language-tooling` skill.
 - Before editing code that already exists, load the `preserve-existing-code` skill: it limits the diff to the lines the task requires.
-- When code you write or change, in any language, isn't self-explanatory, load the `comment-code` skill and comment why, without waiting to be asked.
+- When code you write or change, in any language, isn't self-explanatory, load the `comment-code` skill and comment why, without waiting to be asked. A comment states its reason itself; never write one that only points elsewhere ("because of X done elsewhere").

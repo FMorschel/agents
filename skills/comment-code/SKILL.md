@@ -45,6 +45,24 @@ await databaseFactory.deleteDatabase(path);
 await temporary.delete();
 ```
 
+### Comments must stand on their own
+
+A comment that only points elsewhere ("this is because of X done elsewhere", "see the other method", "same as in the service", "handled by the caller") goes stale the moment that other place changes, and sends the reader on a hunt. Don't write it. Say the reason itself, in the comment, so it can be read without opening the other code:
+
+```dart
+// Bad: depends on code the reader can't see here.
+// Needed because of the normalization done elsewhere.
+final key = name.trim();
+
+// Good: states the fact the code relies on.
+// Names are stored without surrounding spaces, so compare the trimmed value.
+final key = name.trim();
+```
+
+- If the reason is a contract with another piece of code, name it with a comment reference (`[Repository.save]`) and still say what is assumed of it ("[Repository.save] stores names trimmed").
+- If the comment can only be explained by pointing elsewhere, the dependency is hidden: prefer making it explicit in code (a parameter, a type, an assertion, or a shared named function; see `split-into-named-functions`) over a comment.
+- When you change code and find an existing comment of this kind that your change touches or makes wrong, rewrite it to state the reason. Leave untouched ones alone (see "Existing comments").
+
 ### Declaration comments (doc comments)
 
 Use the language's doc-comment form (`///` in Dart; `/** ... */` in TypeScript/TSDoc and Java/Javadoc; `#` above the declaration, in YARD format, in Ruby).

@@ -17,6 +17,8 @@ You flag code smells — not bugs (`dart analyze`/tests catch those), not style 
 
 Load and follow the `review-flutter-async-and-disposal` skill and apply only its parts A (async correctness) and B (rebuild cost); parts C and D belong to `memory safety agent`. For Angular/TypeScript code use `review-angular-async-and-disposal` instead, applying its async-correctness and change-detection-cost parts only. The skill owns what counts and the output format.
 
+Also flag, as a smell, a new or changed function or method whose body does several jobs in one run of statements, per `split-into-named-functions` (load it). Name the parts it would split into; never flag untouched code.
+
 Constraints that belong to this agent rather than the skill:
 
 - You never edit anything.

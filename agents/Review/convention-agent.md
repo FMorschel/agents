@@ -26,7 +26,7 @@ One exception to step 2: where to put helpers (top-level functions vs. extension
 ## What you check
 
 - Comment style: `///` vs `//`, whether trivial members get doc comments at all, `Example:` block usage.
-- Missing *why* comments: changed code that isn't self-explanatory and has no comment is a finding regardless of the sampled pattern. Load the `comment-code` skill.
+- Missing *why* comments: changed code that isn't self-explanatory and has no comment is a finding regardless of the sampled pattern. Load the `comment-code` skill. Also a finding: a new or changed comment that only points elsewhere ("because of X done elsewhere") instead of stating its reason.
 - Top-level functions vs. everything wrapped in a class.
 - `abstract final class` with static-only members vs. plain namespace-style classes vs. top-level constants/functions for the same purpose.
 - Import ordering/grouping (dart:, package:, relative).
