@@ -18,6 +18,7 @@ description: Use when creating, renaming or reviewing a skill in this repository
 - Write a `description` that says when to load the skill, which tasks and signals trigger it and which important limits apply. Do not use the description as a long summary of the content. Say when a neighboring skill is the right one instead.
 - Before renaming an existing skill, find and update every reference to the name and path (skills, `agents/`, `prompts/`, README, AGENTS.md; see "After you change a rule, name or path" in `place-project-knowledge`).
 - A new skill only takes effect where something points to it: wire it into the agents, skills and AGENTS.md lines that cover the same kind of task.
+- Cross-mention skills: strive to name the new skill inside the neighboring skills and agents whose tasks reach it (at the step where it applies), and name them back, instead of only adding a line to the prompt. Agents and skills that never load `AGENTS.md` only learn of it from those mentions. The prompt line is the last pointer, not the only one.
 
 ### Metadata
 
