@@ -25,8 +25,10 @@ Root cause, evidence, the backlog entry, and what a fix would touch. If the user
 
 The fix's MVC is the narrowest change at the confirmed root cause plus its regression test. Nearby hardening or refactors are extras to ask about.
 
+If the fix attaches behavior to an operation (warn, confirm, validate or save when something is stopped, deleted, closed or left), load `check-sibling-triggers` before fixing: other paths to the same operation may have the same defect.
+
 1. **Regression test first**: `test-writer` (existing code) or `tester` (a step in an active pipeline run) turns the backlog entry into a real test in the project's suite (see `write-regression-test`). Confirm it fails on the current code.
-2. `implementer` makes it pass with the smallest change (`dart-edit-protocol`).
+2. `implementer` makes it pass with the smallest change (`dart-edit-protocol`). If the fix adds a step to a method that already holds several responsibilities, `implementer` extracts the step within the touched code, following `split-into-named-functions`; it doesn't refactor outside the scope.
 3. Run `evaluate-code`'s selection on the diff only, scoped to the fix (usually `architecture-guardian`, `convention-agent`, plus `test-adequacy-reviewer`).
 4. A fix with no regression test is incomplete. Only an explicit "skip the regression test" from the user clears that, and then say so plainly and leave the backlog entry at "pending regression test". Otherwise set its Status to "regression test merged".
 5. Offer `compose-commits` for the result.

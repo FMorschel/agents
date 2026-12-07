@@ -39,6 +39,7 @@ Run every agent that is meaningful, skip the ones that cannot apply. Skipping is
 | --- | --- |
 | `architecture-guardian` | always |
 | `convention-agent` | always |
+| `code-smell-detector` | added or changed methods coordinate several steps; apply `split-into-named-functions`, considering only the code in the target |
 | `test-adequacy-reviewer` | the target has tests (give it tests **and** implementation) |
 | `code-smell-detector` | async code, streams, subscriptions, controllers, listeners or components/widgets; see `review-flutter-async-and-disposal` (Flutter) or `review-angular-async-and-disposal` (Angular) |
 | `memory-safety-agent` | same as above, plus anything owning disposable resources (same two skills) |

@@ -32,18 +32,20 @@ Out of scope: <tempting adjacent work that is NOT part of this — named so nobo
 When the request is ambiguous enough that two readings would give materially different MVCs,
 that's an open question for the human, not a reason to build both.
 
+If the request attaches behavior to an operation (warn, confirm, validate or save when something is stopped, deleted, closed or left), load `check-sibling-triggers` before settling the scope: it asks whether the other paths to the same operation are included.
+
 Every later stage inherits this block. When an agent's output doesn't mention the MVC, the
 orchestrator hands it the block. It's the baseline every "is this in scope?" call is measured against.
 
 ### Shaping the MVC — prefer, in order
 
 1. **Change nothing new** — the behavior can come from configuring or calling existing code.
-2. **Edit before create** — change an existing function/file before adding a new one.
+2. **Edit before create** — change an existing function/file before adding a new one. If the change adds a step to a method that already holds several responsibilities, extract the step within the touched code, following `split-into-named-functions`, without refactoring code unrelated to the task.
 3. **Private before public** — a private helper is invisible to the contract; a new public member is not.
 4. **Reuse before abstract** — no new interface, base class, layer, stream, config option or
    parameter unless the requested outcome can't be reached without it.
 5. **Fix at the root, narrowly** — for a bug, change the line(s) that cause it. Refactoring the
-   surrounding code isn't part of the fix.
+   surrounding code isn't part of the fix. This does not rule out splitting a new, directly needed step within the touched method, following `split-into-named-functions`.
 
 ### What the MVC never trims
 

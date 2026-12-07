@@ -9,6 +9,8 @@ Do not touch code you do not need to touch. Every line of the diff must be neces
 
 The examples use Dart, TypeScript, Java and Ruby; each language's commands and suppression syntax are in `language-tooling`.
 
+Before editing, if the task attaches behavior to an operation (warn, confirm, validate, log, save or refresh when something is stopped, restarted, deleted, saved, closed or left), load `check-sibling-triggers`: other paths may perform the same operation.
+
 ## Rules
 
 - do not reformat, reorder, rename or tidy lines you are not otherwise changing; blank lines and trailing commas are not a reason to edit a line;
@@ -16,7 +18,8 @@ The examples use Dart, TypeScript, Java and Ruby; each language's commands and s
 - lint or type suppressions already in the code stay (`// ignore:` in Dart, `// eslint-disable-next-line` and `// @ts-expect-error` in TypeScript, `@SuppressWarnings` in Java, `# rubocop:disable` in Ruby). Never add a new one without asking the user first;
 - before removing a defensive check (a null check, an `assert`, or a `try/catch`/`rescue` that looks unnecessary), ask the user. The exception is the nullability case below;
 - incorrect or legacy names (for example, Portuguese identifiers): leave them as they are, do not add new ones, and mention it to the user when you notice one;
-- automatic tool fixes (`dart fix`, `eslint --fix`, `rubocop -A`, formatters applied to the whole file) only land on the lines the task already changes; the rest of the diff they produce is reverted or asked about.
+- automatic tool fixes (`dart fix`, `eslint --fix`, `rubocop -A`, formatters applied to the whole file) only land on the lines the task already changes; the rest of the diff they produce is reverted or asked about;
+- when adding a step to a method with several responsibilities, extract the new step into its own method following `split-into-named-functions`; keep the extraction limited to the code the task writes or changes.
 
 ## Nullable values
 

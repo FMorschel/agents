@@ -47,6 +47,7 @@ No View or ViewModel exists, so `View → ViewModel → Controller` collapses in
 5. **Services orchestrate, Repositories operate.** An operation touching two Repositories is coordinated by the Service. A Repository never calls another Repository.
 6. **Add layers only when the pain justifies it.** Small features may be Controller → Service → Repository. Add a Data Source when there are multiple sources (local + remote + cache). A dedicated Domain layer (entities, value objects) is the step toward full Clean Architecture, not the default.
 7. **A change touches only the layers whose behavior changes.** These rules describe where code *goes*, not a set of layers every change has to pass through. Don't add a pass-through method, abstraction or stream to a layer just so the change "goes through all the layers". If an existing layering gap isn't in the way of the requested change, fixing it isn't part of the Minimum Viable Change (see the `minimum-viable-change` skill). Report it as an unrequested extra and ask the human instead.
+8. **Separate responsibilities inside methods too.** A well-defined layer is not enough if one method mixes several steps. When implementing or changing code, use `split-into-named-functions`: each method does one coherent thing, and the coordinating method keeps the sequence of the flow readable. Limit the extraction to the code of the task.
 
 ### Caching
 

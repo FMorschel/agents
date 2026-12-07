@@ -7,6 +7,8 @@ description: "Use whenever you write or change a function or method in any langu
 
 A function does one job, and its body reads as the steps of that job. When a body does several jobs, name each part and call it from a short parent.
 
+This follows the single-responsibility principle and the Clean Code guidance that very large methods tend to hide responsibilities and make the code harder to understand. There is no fixed line-count threshold; use size as a signal to assess clarity and cohesion.
+
 ### When to split
 
 Split when any of these is true for code you are writing or changing:
@@ -16,6 +18,7 @@ Split when any of these is true for code you are writing or changing:
 - The same or nearly the same statements appear twice, or a second caller needs part of the body.
 - The body mixes levels: high-level flow next to string building, index math or parsing.
 - Nesting is deeper than two levels, or a branch holds more than a few lines.
+- A change adds a step to a method that already does several things: extract the new step into its own function instead of growing the method body.
 
 Don't split when the body is already one short job, when a part would be called once and its name only repeats its single line, or when the pieces share so much local state that each would need a long parameter list (reshape the data first, or leave it).
 
@@ -30,9 +33,13 @@ Don't split when the body is already one short job, when a part would be called 
 7. **Keep the public surface small**: parts are private unless callers outside need them. A part that is useful elsewhere may be shared, but only when a second caller exists now.
 8. **Placement.** Parts live next to the code that uses them (private methods of the same class). In Dart never add a top-level function; follow `design-dart-class` ("Namespacing helpers"). Class layout follows `edit-dart-class`, and a project's own conventions win (`resolve-project-conventions`).
 
+For example, `setTodosPedidosSincronizar` can coordinate adding the orders, confirming orders that have not been calculated, and validating, delegating each operation to its own method.
+
 ### Existing code
 
 Apply this to code you are writing, or to a function you are already changing for the task. Don't split untouched long functions as a drive-by: that is an unrelated change (`preserve-existing-code`, `minimum-viable-change`). If you notice one, mention it and ask. When the user asks for the split itself, it is a behavior-preserving refactor: tests green first, then split, then tests again (`restructure-code`).
+
+If splitting requires a new public API, component, or architectural change beyond the task, ask the user before expanding the scope.
 
 ### Check
 
@@ -40,6 +47,8 @@ Apply this to code you are writing, or to a function you are already changing fo
 - Each part has one reason to change and a name that says what it does.
 - Behavior is unchanged; existing tests still pass, and new parts with their own logic get tests (`write-dart-tests`).
 - No part is only a one-line wrapper that adds a name nobody needed.
+
+When reviewing, consider only functions or methods added or changed in the target. Flag mixed responsibilities when they make the flow harder to understand or change; do not treat length alone or style preference as a defect.
 
 ### Example
 
