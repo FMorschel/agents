@@ -39,10 +39,9 @@ Run every agent that is meaningful, skip the ones that cannot apply. Skipping is
 | --- | --- |
 | `architecture-guardian` | always |
 | `convention-agent` | always |
-| `code-smell-detector` | added or changed methods coordinate several steps; apply `split-into-named-functions`, considering only the code in the target |
 | `test-adequacy-reviewer` | the target has tests (give it tests **and** implementation) |
-| `code-smell-detector` | async code, streams, subscriptions, controllers, listeners or components/widgets; see `review-flutter-async-and-disposal` (Flutter) or `review-angular-async-and-disposal` (Angular) |
-| `memory-safety-agent` | same as above, plus anything owning disposable resources (same two skills) |
+| `code-smell-detector` | async code, streams, subscriptions, controllers, listeners or components/widgets; see `review-flutter-async-and-disposal` (Flutter) or `review-angular-async-and-disposal` (Angular). Also when added or changed methods coordinate several steps; apply `split-into-named-functions`, considering only the code in the target |
+| `memory-safety-agent` | async code, streams, subscriptions, controllers, listeners, components/widgets or anything owning disposable resources (same two disposal skills) |
 | `duplicate-code-detector` | two or more functions/methods/classes (full pass, not the light per-step one) |
 | `sql-safety-agent` | a DataSource or hand-built queries, or a validator of SQL from an untrusted source (e.g. AI-generated); see `review-sql-safety` |
 | `sensitive-data-agent` (implementation-time) | passwords, tokens, secrets or personal data handled or logged |
