@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' show min;
 
 import 'package:file/file.dart';
 
@@ -15,7 +16,18 @@ import 'skill_source.dart';
 const String _kebab = r'^[a-z0-9]+(-[a-z0-9]+)*$';
 const String _promptsSkillName = 'global-instructions';
 const String _executablesFolderName = 'executables';
+// The description limit the spec fixes. Each harness says in
+// maxDescriptionLength whether an excess fails the build; without a failing
+// harness, the warning uses this value.
 const int _maxDescriptionLength = 1024;
+
+/// How the frontmatter checks treat the selected harnesses: the description
+/// limit, and whether each kind of problem fails the build or only warns.
+typedef _FrontmatterRules = ({
+  int descriptionLimit,
+  bool descriptionBlocks,
+  bool yamlBlocks,
+});
 const String _promptsDescription =
     'Standing instructions for how this collection wants work done. '
     'Load when a task depends on these preferences.';
@@ -80,7 +92,7 @@ class PluginBuilder {
       selection: options.fileSelection,
       exclude: options.exclude,
     );
-    var problems = _validate(skills);
+    var problems = _validate(skills, rules: _frontmatterRules(selected));
     if (problems.isNotEmpty) {
       throw BuildException(
         '${problems.length} problem(s):\n'
@@ -88,8 +100,6 @@ class PluginBuilder {
         exitCode: BuildException.validationExitCode,
       );
     }
-
-    _warnRefusedFrontmatter(skills);
 
     if (options.clean && options.out.existsSync()) {
       _checkCleanIsSafe();
@@ -182,7 +192,25 @@ class PluginBuilder {
     ];
   }
 
-  List<String> _validate(SkillSource skills) {
+  /// Reads each selected harness' description limit. A null limit only warns;
+  /// any imposed limit makes an excess fail the build. The ignore flag turns
+  /// every frontmatter problem into a warning except a missing closing `---`.
+  _FrontmatterRules _frontmatterRules(List<Harness> selected) {
+    var limits = [for (var harness in selected) harness.maxDescriptionLength];
+    var ignore = options.ignoreFrontmatterValidation;
+    return (
+      descriptionLimit: limits.nonNulls
+          .followedBy([_maxDescriptionLength])
+          .reduce(min),
+      descriptionBlocks: !ignore && limits.any((limit) => limit != null),
+      yamlBlocks: !ignore,
+    );
+  }
+
+  List<String> _validate(
+    SkillSource skills, {
+    required _FrontmatterRules rules,
+  }) {
     var problems = <String>[];
     if (!RegExp(_kebab).hasMatch(options.name)) {
       problems.add('plugin name "${options.name}" is not kebab-case');
@@ -200,38 +228,78 @@ class PluginBuilder {
       if (!RegExp(_kebab).hasMatch(name)) {
         problems.add('skill "$name" is not kebab-case');
       }
-      var declared = Frontmatter.parse(skill.readAsStringSync()).fields['name'];
+      var text = skill.readAsStringSync();
+      var declared = Frontmatter.parse(text).fields['name'];
       if (declared != null && declared != name) {
         problems.add('skill "$name": frontmatter name "$declared" differs');
       }
+      problems.addAll(
+        _validateFrontmatter('skill "$name"', text, rules: rules),
+      );
+    }
+    problems.addAll(_validateAgents(rules: rules));
+    return problems;
+  }
+
+  List<String> _validateAgents({required _FrontmatterRules rules}) => [
+    for (final file in _agentFiles())
+      ..._validateFrontmatter(
+        'agent "${_agentPath(file)}"',
+        file.readAsStringSync(),
+        rules: rules,
+      ),
+  ];
+
+  /// The agent's path under the agents folder, with `/` separators, as the
+  /// error messages name it.
+  String _agentPath(File file) => options.agents.fileSystem.path
+      .relative(file.path, from: options.agents.path)
+      .replaceAll(r'\', '/');
+
+  /// The frontmatter problems of [text], identified by [label]. A problem that
+  /// [rules] does not make blocking is only logged as a warning.
+  List<String> _validateFrontmatter(
+    String label,
+    String text, {
+    required _FrontmatterRules rules,
+  }) {
+    var problems = <String>[];
+    if (Frontmatter.missingClosing(text)) {
+      problems.add('$label: the frontmatter is missing the closing ---');
+    }
+    var error = Frontmatter.yamlError(text);
+    if (error != null) {
+      _problemOrWarning(
+        problems,
+        blocks: rules.yamlBlocks,
+        problem: '$label: the frontmatter is not valid YAML ($error)',
+      );
+    }
+    var description = Frontmatter.fullValue(text, 'description');
+    var limit = rules.descriptionLimit;
+    if (description != null && description.length > limit) {
+      _problemOrWarning(
+        problems,
+        blocks: rules.descriptionBlocks,
+        problem:
+            '$label: the description has ${description.length} characters '
+            '(maximum $limit)',
+      );
     }
     return problems;
   }
 
-  /// Warns, without stopping the build, about frontmatter that Copilot refuses:
-  /// YAML that does not parse or a description that is too long.
-  void _warnRefusedFrontmatter(SkillSource skills) {
-    for (var name in skills.names) {
-      var text = skills.directory
-          .childDirectory(name)
-          .childFile('SKILL.md')
-          .readAsStringSync();
-      var error = Frontmatter.yamlError(text);
-      if (error != null) {
-        _log(
-          'Warning: skill "$name": the frontmatter is not valid YAML ($error); '
-          'Copilot does not load the skill.',
-        );
-      }
-      var description = Frontmatter.fullValue(text, 'description');
-      if (description == null || description.length <= _maxDescriptionLength) {
-        continue;
-      }
-      _log(
-        'Warning: skill "$name": the description has ${description.length} '
-        'characters (maximum $_maxDescriptionLength); Copilot does not load '
-        'the skill.',
-      );
+  /// Adds [problem] to [problems] when [blocks]; otherwise logs it as a
+  /// warning.
+  void _problemOrWarning(
+    List<String> problems, {
+    required bool blocks,
+    required String problem,
+  }) {
+    if (blocks) {
+      problems.add(problem);
+    } else {
+      _log('Warning: $problem.');
     }
   }
 
@@ -272,8 +340,7 @@ class PluginBuilder {
   /// Every `.md` under the agents directory, parsed once for all harnesses.
   List<Agent> _loadAgents() {
     if (!options.agents.existsSync()) return const [];
-    var files = _markdownFiles(options.agents)
-      ..sort((a, b) => a.path.compareTo(b.path));
+    var files = _agentFiles();
     _log('Parsing ${files.length} agent(s)...');
     return [
       for (final file in files)
@@ -282,6 +349,13 @@ class PluginBuilder {
           fallbackName: file.basename.replaceAll(RegExp(r'\.md$'), ''),
         ),
     ];
+  }
+
+  /// The agent files, sorted by path; none when the agents folder is missing.
+  List<File> _agentFiles() {
+    if (!options.agents.existsSync()) return const [];
+    return _markdownFiles(options.agents)
+      ..sort((a, b) => a.path.compareTo(b.path));
   }
 
   List<File> _markdownFiles(Directory folder) => [

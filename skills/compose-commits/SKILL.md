@@ -1,6 +1,6 @@
 ---
 name: compose-commits
-description: "Use when splitting a completed piece of work into commits for a human reviewer: grouping by logical concern (pipeline stages by default), hunk-level splitting inside a single file, matching the project's commit message convention, and the propose-by-default / execute-only-when-told rule, and the direct path when the user says "commit" or "commit and push". Used by `commit composer` at the end of the pipeline."
+description: "Use when splitting a completed piece of work into commits for a human reviewer: grouping by logical concern (pipeline stages by default), hunk-level splitting inside a single file, matching the project's commit message convention, and the propose-by-default / execute-only-when-told rule, and the direct path when the user says \"commit\" or \"commit and push\". Used by `commit composer` at the end of the pipeline."
 ---
 
 ## Composing commits

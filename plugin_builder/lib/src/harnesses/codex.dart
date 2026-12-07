@@ -21,6 +21,9 @@ class CodexHarness implements Harness {
       'marketplace, install scripts';
 
   @override
+  int? get maxDescriptionLength => 1024;
+
+  @override
   void emit(HarnessContext context) {
     var options = context.options;
     writePortableFiles(context);

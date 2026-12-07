@@ -24,6 +24,9 @@ class VsCodeHarness implements Harness {
       'marketplace file';
 
   @override
+  int? get maxDescriptionLength => 1024;
+
+  @override
   void emit(HarnessContext context) {
     writePortableFiles(context);
     context.writeJsonInRoot(

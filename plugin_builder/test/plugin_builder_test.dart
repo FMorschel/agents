@@ -12,68 +12,67 @@ List<String> _skills(String prefix) => [
   '$prefix/skills/global-instructions/SKILL.md',
 ];
 
+/// A build refused by validation (exit code 2) whose message matches [message].
+Matcher _validationFailure(Matcher message) => throwsA(
+  isA<BuildException>()
+      .having((e) => e.exitCode, 'exitCode', 2)
+      .having((e) => e.message, 'message', message),
+);
+
 void main() {
   late MemoryWorkspace workspace;
 
   setUp(() => workspace = MemoryWorkspace());
 
   group('where files are written', () {
-    test(
-      'warns, without failing, about a description over 1024 characters',
-      () {
-        workspace
-          ..write(
-            '/src/skills/long/SKILL.md',
-            '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
-          )
-          ..write(
-            '/src/skills/limit/SKILL.md',
-            '---\nname: limit\ndescription: "${'a' * 1024}"\n---\n',
-          );
-        var log = <String>[];
+    test('fails if the description goes over 1024 characters', () {
+      workspace
+        ..write(
+          '/src/skills/long/SKILL.md',
+          '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+        )
+        ..write(
+          '/src/skills/limit/SKILL.md',
+          '---\nname: limit\ndescription: "${'a' * 1024}"\n---\n',
+        )
+        ..write('/out/previous-version.txt', 'previous output');
 
-        PluginBuilder(
-          workspace.options(),
-          environment: workspace.environment,
-          log: log.add,
-        ).build();
-
-        var warnings = log.where((line) => line.startsWith('Warning:'));
-        expect(warnings, hasLength(1));
-        expect(warnings.single, allOf(contains('"long"'), contains('1025')));
-        expect(
-          workspace.exists('/out/vscode/demo/skills/long/SKILL.md'),
-          isTrue,
-        );
-      },
-    );
+      expect(
+        () => workspace
+            .builder(workspace.options(extra: ['--clean', '--yes']))
+            .build(),
+        _validationFailure(
+          allOf(
+            startsWith('1 problem(s)'),
+            contains('"long"'),
+            contains('1025'),
+          ),
+        ),
+      );
+      expect(workspace.filesUnder('/out'), ['previous-version.txt']);
+      expect(workspace.read('/out/previous-version.txt'), 'previous output');
+    });
 
     for (var (form, description) in [
       ('as a literal block', '|\n  ${'a' * 1025}'),
       ('as a folded block', '>\n  ${'a' * 600}\n  ${'a' * 424}'),
       ('as continuation lines', '${'a' * 600}\n  ${'a' * 424}'),
     ]) {
-      test('warns about a long description $form', () {
+      test('fails with a long description $form', () {
         workspace.write(
           '/src/skills/long/SKILL.md',
           '---\nname: long\ndescription: $description\n---\n',
         );
-        var log = <String>[];
-
-        PluginBuilder(
-          workspace.options(),
-          environment: workspace.environment,
-          log: log.add,
-        ).build();
 
         expect(
-          log.where((line) => line.startsWith('Warning:')).single,
-          allOf(contains('"long"'), contains('1025')),
+          () => workspace.builder(workspace.options()).build(),
+          _validationFailure(allOf(contains('"long"'), contains('1025'))),
         );
+        expect(workspace.exists('/out'), isFalse);
       });
     }
 
-    test('does not warn about a block at the limit, not counting the final '
+    test('accepts a block at the limit, not counting the final '
         'line break', () {
       workspace.write(
         '/src/skills/limit/SKILL.md',
@@ -88,64 +87,288 @@ void main() {
       ).build();
 
       expect(log.where((line) => line.startsWith('Warning:')), isEmpty);
+      expect(
+        workspace.exists('/out/vscode/demo/skills/limit/SKILL.md'),
+        isTrue,
+      );
     });
 
     test(
-      'warns about both invalid YAML and a long description in the same skill',
+      'reports invalid YAML and a long description of the same skill together',
       () {
         workspace.write(
           '/src/skills/double/SKILL.md',
           '---\nname: double\ndescription: a: ${'a' * 1022}\n---\n',
         );
+
+        expect(
+          () => workspace.builder(workspace.options()).build(),
+          _validationFailure(allOf(contains('YAML'), contains('1025'))),
+        );
+        expect(workspace.exists('/out'), isFalse);
+      },
+    );
+
+    test('fails with frontmatter that is not valid YAML', () {
+      workspace
+        ..write(
+          '/src/skills/broken/SKILL.md',
+          '---\nname: broken\n'
+              'description: Use like this: without quotes\n---\n',
+        )
+        ..write(
+          '/src/skills/valid/SKILL.md',
+          '---\nname: valid\ndescription: "Use like this: with quotes"\n'
+              'metadata:\n  type: reference\n---\n\nbody: a: b\n',
+        );
+
+      expect(
+        () => workspace.builder(workspace.options()).build(),
+        _validationFailure(
+          allOf(
+            startsWith('1 problem(s)'),
+            contains('"broken"'),
+            contains('YAML'),
+            contains('line 3'),
+          ),
+        ),
+      );
+      expect(workspace.exists('/out'), isFalse);
+    });
+
+    test('does not validate the frontmatter of an excluded skill', () {
+      workspace
+        ..write(
+          '/src/skills/private/SKILL.md',
+          '---\nname: private\ndescription: a: ${'a' * 1025}\n---\n',
+        )
+        ..builder(workspace.options()).build();
+
+      expect(
+        workspace.exists('/out/vscode/demo/skills/alpha/SKILL.md'),
+        isTrue,
+      );
+    });
+
+    for (var target in ['claude', 'vscode']) {
+      test(
+        'fails with frontmatter without a closing --- for target $target',
+        () {
+          workspace.write(
+            '/src/skills/open/SKILL.md',
+            '---\nname: open\ndescription: d\n',
+          );
+
+          expect(
+            () => workspace
+                .builder(workspace.options(extra: ['--targets', target]))
+                .build(),
+            _validationFailure(
+              allOf(contains('"open"'), contains('missing the closing ---')),
+            ),
+          );
+          expect(workspace.exists('/out'), isFalse);
+        },
+      );
+    }
+
+    test('fails with invalid YAML even when the only target is Claude', () {
+      workspace.write(
+        '/src/skills/broken/SKILL.md',
+        '---\nname: broken\ndescription: a: b\n---\n',
+      );
+
+      expect(
+        () => workspace
+            .builder(workspace.options(extra: ['--targets', 'claude']))
+            .build(),
+        _validationFailure(contains('YAML')),
+      );
+    });
+
+    test(
+      'only warns about a long description when the only target is Claude',
+      () {
+        workspace
+          ..write(
+            '/src/skills/long/SKILL.md',
+            '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+          )
+          ..write(
+            '/src/agents/long.md',
+            '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+          );
         var log = <String>[];
 
         PluginBuilder(
-          workspace.options(),
+          workspace.options(extra: ['--targets', 'claude']),
           environment: workspace.environment,
           log: log.add,
         ).build();
 
         expect(log.where((line) => line.startsWith('Warning:')), [
-          contains('YAML'),
-          contains('1025'),
+          allOf(contains('skill "long"'), contains('1025')),
+          allOf(contains('agent "long.md"'), contains('1025')),
         ]);
-      },
-    );
-
-    test(
-      'warns, without failing, about frontmatter that is not valid YAML',
-      () {
-        workspace
-          ..write(
-            '/src/skills/broken/SKILL.md',
-            '---\nname: broken\n'
-                'description: Use like this: without quotes\n---\n',
-          )
-          ..write(
-            '/src/skills/valid/SKILL.md',
-            '---\nname: valid\ndescription: "Use like this: with quotes"\n'
-                'metadata:\n  type: reference\n---\n\nbody: a: b\n',
-          );
-        var log = <String>[];
-
-        PluginBuilder(
-          workspace.options(),
-          environment: workspace.environment,
-          log: log.add,
-        ).build();
-
-        var warnings = log.where((line) => line.startsWith('Warning:'));
-        expect(warnings, hasLength(1));
         expect(
-          warnings.single,
-          allOf(contains('"broken"'), contains('YAML'), contains('line 3')),
-        );
-        expect(
-          workspace.exists('/out/vscode/demo/skills/broken/SKILL.md'),
+          workspace.exists('/out/claude/demo/skills/long/SKILL.md'),
           isTrue,
         );
       },
     );
+
+    test(
+      'fails with a long description when a target besides Claude is chosen',
+      () {
+        workspace.write(
+          '/src/skills/long/SKILL.md',
+          '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+        );
+
+        expect(
+          () => workspace
+              .builder(workspace.options(extra: ['--targets', 'claude,vscode']))
+              .build(),
+          _validationFailure(contains('1025')),
+        );
+      },
+    );
+
+    test('fails with invalid YAML when a target besides Claude is chosen', () {
+      workspace.write(
+        '/src/skills/broken/SKILL.md',
+        '---\nname: broken\ndescription: a: b\n---\n',
+      );
+
+      expect(
+        () => workspace
+            .builder(workspace.options(extra: ['--targets', 'claude,vscode']))
+            .build(),
+        _validationFailure(allOf(contains('"broken"'), contains('YAML'))),
+      );
+    });
+
+    test(
+      'leaves the Claude-only long description warning out of the failure',
+      () {
+        workspace
+          ..write(
+            '/src/skills/long/SKILL.md',
+            '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+          )
+          ..write(
+            '/src/skills/broken/SKILL.md',
+            '---\nname: broken\ndescription: a: b\n---\n',
+          );
+
+        expect(
+          () => workspace
+              .builder(workspace.options(extra: ['--targets', 'claude']))
+              .build(),
+          _validationFailure(
+            allOf(
+              startsWith('1 problem(s)'),
+              contains('"broken"'),
+              isNot(contains('1025')),
+            ),
+          ),
+        );
+      },
+    );
+
+    test('with --ignore-frontmatter-validation, invalid YAML and a long '
+        'description become warnings and the build passes', () {
+      workspace
+        ..write(
+          '/src/skills/broken/SKILL.md',
+          '---\nname: broken\ndescription: a: b\n---\n',
+        )
+        ..write(
+          '/src/skills/long/SKILL.md',
+          '---\nname: long\ndescription: ${'a' * 1025}\n---\n',
+        );
+      var log = <String>[];
+
+      PluginBuilder(
+        workspace.options(
+          extra: [
+            '--targets',
+            'claude,vscode',
+            '--ignore-frontmatter-validation',
+          ],
+        ),
+        environment: workspace.environment,
+        log: log.add,
+      ).build();
+
+      expect(
+        log.where((line) => line.startsWith('Warning:')),
+        unorderedEquals([
+          allOf(contains('skill "broken"'), contains('YAML')),
+          allOf(contains('skill "long"'), contains('1025')),
+        ]),
+      );
+      expect(workspace.exists('/out/vscode/demo/skills/long/SKILL.md'), isTrue);
+    });
+
+    test(
+      'with --ignore-frontmatter-validation, frontmatter without a closing --- '
+      'still fails',
+      () {
+        workspace.write(
+          '/src/skills/open/SKILL.md',
+          '---\nname: open\ndescription: d\n',
+        );
+
+        expect(
+          () => workspace
+              .builder(
+                workspace.options(
+                  extra: [
+                    '--targets',
+                    'claude,vscode',
+                    '--ignore-frontmatter-validation',
+                  ],
+                ),
+              )
+              .build(),
+          _validationFailure(
+            allOf(contains('"open"'), contains('missing the closing ---')),
+          ),
+        );
+        expect(workspace.exists('/out'), isFalse);
+      },
+    );
+
+    for (var (caso, frontmatter, trecho) in [
+      ('invalid YAML', 'description: a: b\n---\n', 'YAML'),
+      ('unclosed frontmatter', 'description: d\n', 'missing the closing ---'),
+      ('a long description', 'description: ${'a' * 1025}\n---\n', '1025'),
+    ]) {
+      test('fails, without deleting anything, with an agent with $caso', () {
+        workspace
+          ..write('/src/agents/Review/bad.md', '---\n$frontmatter')
+          ..write('/out/previous-version.txt', 'previous output');
+
+        expect(
+          () => workspace
+              .builder(workspace.options(extra: ['--clean', '--yes']))
+              .build(),
+          _validationFailure(
+            allOf(contains('agent "Review/bad.md"'), contains(trecho)),
+          ),
+        );
+        expect(workspace.filesUnder('/out'), ['previous-version.txt']);
+      });
+    }
+
+    test('accepts an agent without frontmatter', () {
+      workspace
+        ..write('/src/agents/loose.md', 'Only the body: a: b')
+        ..builder(workspace.options()).build();
+
+      expect(workspace.exists('/out/claude/demo/agents/loose.md'), isTrue);
+    });
 
     test('each harness folder holds exactly its own client files', () {
       workspace.builder(workspace.options()).build();
@@ -1265,6 +1488,9 @@ class _EchoHarness implements Harness {
 
   @override
   String get description => 'writes one file';
+
+  @override
+  int? get maxDescriptionLength => 1024;
 
   @override
   void emit(HarnessContext context) => context

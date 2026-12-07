@@ -57,6 +57,7 @@ Flags are parsed with `package:args`; `--help` prints the full generated list. U
 | `--version`, `--description`, `--author`, `--repository`, `--license` | Manifest fields (version defaults to `0.1.0`) |
 | `--marketplace`, `--display-name`, `--category` | Marketplace fields (marketplace defaults to the plugin name) |
 | `--clean` | Delete `--out` first |
+| `--ignore-frontmatter-validation` | Warn, instead of failing, on frontmatter that is not valid YAML or a description over a target's limit |
 | `--verbose` | Log every file written |
 
 `--files` chooses which skill files ship:
@@ -85,9 +86,10 @@ reads. `install.sh` (POSIX `sh`) and `install.ps1` (PowerShell) register the
 marketplace and install the plugin; the Codex one first copies the agent
 `.toml` files into `~/.codex/agents`, because Codex loads no plugin agents.
 
-The build warns, without failing, about skills Copilot would refuse to load:
-frontmatter that is not valid YAML, or a description longer than 1024
-characters.
+The build fails, before anything is cleaned or written, when a skill or agent
+has frontmatter that is not valid YAML or has no closing `---`, or a
+description longer than 1024 characters. When `claude` is the only target, a
+long description is only a warning, because Claude Code still loads the skill.
 
 ## Installing a marketplace
 

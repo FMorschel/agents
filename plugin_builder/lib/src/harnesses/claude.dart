@@ -17,6 +17,11 @@ class ClaudeHarness implements Harness {
   String get description =>
       'Claude Code: agents/*.md, .mcp.json, marketplace, install scripts';
 
+  /// Claude Code loads the long description, shortening only the listing, so
+  /// the excess is only a warning.
+  @override
+  int? get maxDescriptionLength => null;
+
   @override
   void emit(HarnessContext context) {
     var options = context.options;

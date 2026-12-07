@@ -16,6 +16,9 @@ class PortableHarness implements Harness {
       'Agent Plugins 1.0 (vendor-neutral): skills + MCP, no agents';
 
   @override
+  int? get maxDescriptionLength => 1024;
+
+  @override
   void emit(HarnessContext context) => writePortableFiles(context);
 }
 

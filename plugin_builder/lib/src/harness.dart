@@ -26,6 +26,12 @@ abstract interface class Harness {
   /// One line saying what this harness writes, shown by `--list-targets`.
   String get description;
 
+  /// How many characters a skill's or agent's `description` may have for this
+  /// client. Above that the build fails unless
+  /// `--ignore-frontmatter-validation` is set. `null` when the client loads the
+  /// long text anyway, so the build only warns.
+  int? get maxDescriptionLength;
+
   /// Writes this client's files through [context]. Skills are already in
   /// place.
   void emit(HarnessContext context);

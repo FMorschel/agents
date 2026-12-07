@@ -111,13 +111,28 @@ void main() {
     for (var (caso, texto) in [
       ('an empty text', ''),
       ('a text without frontmatter', '# a: b: c'),
-      ('a frontmatter without a closing line', '---\na: b: c'),
       ('an empty frontmatter', '---\n---\na: b: c'),
       ('a valid YAML', '---\na: "b: c"\nm:\n  n: 1\n---\n'),
     ]) {
       test('there is no error in $caso', () {
         expect(Frontmatter.yamlError(texto), isNull);
       });
+    }
+
+    for (var texto in ['---', '---\na: b', '---\na: b: c']) {
+      test('reports the missing closing --- in ${texto.length} characters', () {
+        expect(Frontmatter.missingClosing(texto), isTrue);
+        expect(Frontmatter.yamlError(texto), isNull);
+      });
+    }
+
+    for (var texto in ['', '# a: b', '---\na: b\n---\n']) {
+      test(
+        'does not report a missing closing --- in ${texto.length} characters',
+        () {
+          expect(Frontmatter.missingClosing(texto), isFalse);
+        },
+      );
     }
 
     for (var quebra in ['\n', '\r\n']) {

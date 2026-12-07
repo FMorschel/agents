@@ -1,6 +1,6 @@
 ---
 name: find-session-logs
-description: Use whenever you need the user's session logs: Dart analyzer, DAP/debug, DevTools, MCP server, Flutter daemon, DTD, VS Code extension logs, etc. Say, to diagnose an analyzer crash, a debug-session problem or an MCP failure. Also use when a debug session, launch, DTD connection or driver command fails, stalls or behaves unusually, and when the running app itself shows an error (an error screen, a failed request, or a stack trace/exception the user pastes, such as a 4xx/5xx from a backend API), before guessing or retrying blindly. Explains where the logs live and how they are named.
+description: "Use whenever you need the user's session logs: Dart analyzer, DAP/debug, DevTools, MCP server, Flutter daemon, DTD, VS Code extension logs, etc. Say, to diagnose an analyzer crash, a debug-session problem or an MCP failure. Also use when a debug session, launch, DTD connection or driver command fails, stalls or behaves unusually, and when the running app itself shows an error (an error screen, a failed request, or a stack trace/exception the user pastes, such as a 4xx/5xx from a backend API), before guessing or retrying blindly. Explains where the logs live and how they are named."
 ---
 
 # Finding session logs

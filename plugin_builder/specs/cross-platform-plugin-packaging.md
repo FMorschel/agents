@@ -210,6 +210,7 @@ dart run plugin_builder:build_plugin \
   [--description <text>] [--author <name>] [--repository <url>] [--license <id>]
   [--marketplace <name>] [--display-name <text>] [--category <text>]
   [--clean]               # wipe --out before writing
+  [--ignore-frontmatter-validation]   # warn, not fail: invalid YAML and long descriptions
   [--verbose]
   [--help]
 ```
@@ -287,7 +288,11 @@ Core, for every selected harness:
 
 1. Validate the source collection (each skill has a `SKILL.md`; each skill's
    frontmatter `name`, when present, matches its directory; names are
-   kebab-case) and the `--targets` ids.
+   kebab-case) and the `--targets` ids. The frontmatter of skills and agents,
+   when it opens with a `---`, must have the closing `---` and be valid YAML.
+   Their `description` has at most 1024 characters; when `claude` is the only
+   target, an excess is only a warning. Any other problem stops the build before
+   anything is deleted or written.
 2. Create `out/<id>/<plugin-name>/` and copy `skills/` verbatim into it
    (including supporting files and subdirectories).
 3. Wrap `--prompts` into `skills/global-instructions/SKILL.md`.

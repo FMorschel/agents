@@ -38,6 +38,7 @@ class BuildOptions {
     this.category = 'Productivity',
     this.clean = false,
     this.yes = false,
+    this.ignoreFrontmatterValidation = false,
     this.verbose = false,
     this.description,
     this.author,
@@ -140,6 +141,10 @@ class BuildOptions {
       category: text('category', 'category')!,
       clean: toggle('clean', 'clean'),
       yes: toggle('yes', 'yes'),
+      ignoreFrontmatterValidation: toggle(
+        'ignore-frontmatter-validation',
+        'ignore-frontmatter-validation',
+      ),
       verbose: toggle('verbose', 'verbose'),
       description: text('description', 'description'),
       author: text('author', 'author'),
@@ -182,6 +187,10 @@ class BuildOptions {
 
   /// Skips every confirmation (`--clean` asking before it deletes `out`).
   final bool yes;
+
+  /// Downgrades to a warning invalid YAML and descriptions over a target's
+  /// limit (`--ignore-frontmatter-validation`).
+  final bool ignoreFrontmatterValidation;
   final bool verbose;
   final String? description;
   final String? author;
@@ -285,6 +294,14 @@ ArgParser buildArgParser() => ArgParser(usageLineLength: 80)
     abbr: 'y',
     negatable: false,
     help: 'Answer yes to every confirmation, e.g. for --clean.',
+  )
+  ..addFlag(
+    'ignore-frontmatter-validation',
+    negatable: false,
+    help:
+        'Warn, instead of failing, on frontmatter that is not valid YAML or a '
+        'description over the limit of a target. For harnesses that accept '
+        'what validation refuses.',
   )
   ..addFlag('verbose', negatable: false, help: 'Log every file written.')
   ..addFlag(

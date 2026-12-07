@@ -1,6 +1,6 @@
 ---
 name: handle-generated-files
-description: Use when editing Dart code that generates files (annotations, `part`, `*.g.dart`, `*.freezed.dart`, mocks) or when you see a generated file that is stale or wrong: the source changes and the output is regenerated with build_runner, never edited by hand.
+description: "Use when editing Dart code that generates files (annotations, `part`, `*.g.dart`, `*.freezed.dart`, mocks) or when you see a generated file that is stale or wrong: the source changes and the output is regenerated with build_runner, never edited by hand."
 ---
 
 # Generated files

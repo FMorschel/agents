@@ -38,8 +38,14 @@ class Frontmatter {
   final Map<String, String> fields;
   final String body;
 
+  /// Whether [text] opens its frontmatter with `---` and never closes it. The
+  /// client would read the file as having no frontmatter and lose the fields
+  /// the author meant to declare.
+  static bool missingClosing(String text) =>
+      _opensFrontmatter(text) && _yamlSection(text) == null;
+
   /// Why the frontmatter of [text] is not valid YAML, with the file line, or
-  /// `null` if it is valid or there is no frontmatter.
+  /// `null` if it is valid or there is no closed frontmatter to read.
   static String? yamlError(String text) {
     var yaml = _yamlSection(text);
     if (yaml == null) return null;
@@ -76,11 +82,14 @@ class Frontmatter {
     return Frontmatter.parse(text).fields[field];
   }
 
+  static bool _opensFrontmatter(String text) =>
+      const LineSplitter().convert(text).firstOrNull?.trim() == '---';
+
   /// The lines between the `---` of [text], or `null` if there is no
   /// frontmatter.
   static String? _yamlSection(String text) {
+    if (!_opensFrontmatter(text)) return null;
     var lines = const LineSplitter().convert(text);
-    if (lines.isEmpty || lines.first.trim() != '---') return null;
     var end = lines.indexWhere((line) => line.trim() == '---', 1);
     if (end == -1) return null;
     return lines.sublist(1, end).join('\n');
