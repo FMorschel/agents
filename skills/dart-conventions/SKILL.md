@@ -1,11 +1,20 @@
 ---
-name: design-dart-class
-description: "Use when creating a Dart class or deciding how to shape it, and whenever you add or specify a new top-level function or helper in Dart (where it goes instead: an extension or a static-only class): primary constructors (Dart 3.13+), field vs. `late` field vs. getter, setter vs. method, mutability, equality, class kind/openness, constructors, visibility, helper placement and naming. Companion to `edit-dart-class`, which governs member ordering and layout."
+name: dart-conventions
+description: "Use whenever you write, edit or review Dart code (any project, Flutter or not): how to shape a class (primary constructors Dart 3.13+, field vs. `late` field vs. getter, setter vs. method, mutability, equality, class kind/openness, constructors, visibility, scope and naming), how to order members in the class body and parameters (constructors, fields, methods, getters, operators, `toString`, blank lines), where new top-level functions and helpers go (an extension or a static-only class), and how to write the body of getters and functions (several conditions as `if`/`return`, not chained ternaries)."
 ---
 
-## Designing a Dart class
+## Dart conventions
 
-This skill covers *what form* a class and its data should take. Once you've decided, follow the `edit-dart-class` skill for *where* each member goes in the class body (ordering, blank lines, parameter order). Use both together when writing or restructuring a class.
+This skill gathers the Dart code conventions: the shape of classes and members, the ordering of members in the class body, where helpers go and the style of function bodies. For Flutter widget code, also use `flutter-conventions`, which covers what is specific to Flutter (`State` lifecycle, rebuilds, themes, navigation).
+
+Read what matches what you are touching:
+
+| Touching… | Read |
+| --- | --- |
+| Class shape, getters, helpers, naming, function-body style | this file |
+| Adding, moving or editing class members; parameter order; blank lines between sections | [member-ordering.md](member-ordering.md) |
+
+When writing or restructuring a class, use both: decide the shape here first, then place the members by the ordering.
 
 ### Primary constructors (Dart 3.13+)
 
@@ -24,7 +33,7 @@ class const Rgba({
 }
 ```
 
-Why: each field would otherwise be written three times (declaration, `this.x` parameter, and often its type again) and can drift out of sync; the header states the class's data shape and constness once. Fields declared this way live in the header, so they're not repeated in the body's field section; the rest of the body follows the ordering in `edit-dart-class` (the unnamed constructor slot is taken by the header, so the body starts with the remaining constructors).
+Why: each field would otherwise be written three times (declaration, `this.x` parameter, and often its type again) and can drift out of sync; the header states the class's data shape and constness once. Fields declared this way live in the header, so they're not repeated in the body's field section; the rest of the body follows the ordering in [member-ordering.md](member-ordering.md) (the unnamed constructor slot is taken by the header, so the body starts with the remaining constructors).
 
 Don't convert (leave the class as is) when:
 
@@ -63,7 +72,7 @@ When adding a value that is derived from other members, pick the form by its cos
 - **`late` field with an initializer (`late final x = ...;`):** computed lazily on first access and stored only *after* it's initialized, so an instance whose `late` field is never accessed pays no memory and no compute. Prefer it for expensive values that are often not needed. (A `late` field without an initializer is stored once it's assigned, not on access.)
 - **Getter:** stores nothing, but is re-evaluated on every call. Prefer it for cheap derivations from other fields (e.g. `int get asArgb32 => ...`), for values that must always reflect current mutable state, and when a fresh object per call is acceptable.
 
-Pick the lightest form that satisfies the value's cost and semantics; don't turn existing members from one form into another as a drive-by — only when you're already changing them or adding a new one. Where a member lands in the class body follows from its form (getter → accessors section, field → fields section, per `edit-dart-class`), so changing the form also changes its position.
+Pick the lightest form that satisfies the value's cost and semantics; don't turn existing members from one form into another as a drive-by — only when you're already changing them or adding a new one. Where a member lands in the class body follows from its form (getter → accessors section, field → fields section, per [member-ordering.md](member-ordering.md)), so changing the form also changes its position.
 
 ### Getter or no-parameter method?
 
@@ -73,6 +82,28 @@ When creating a getter or a method with no parameters, make it a getter if:
 2. the return type is not a `Future`, or it is a clear future the caller should always await (e.g. `Completer.future`).
 
 Otherwise (side effects, unstable or costly work, or a future that is merely the result of an operation) keep it a method.
+
+### Getter with several conditions
+
+When a getter's value depends on more than one condition, don't chain ternary operators (`a ? x : b ? y : z`). Use a block body with one `if (...) return ...;` per condition and the final case at the end; each condition sits on its own line and the reader doesn't have to work out the chain's precedence.
+
+```dart
+// Avoid
+PaymentApprovalActionEnum? get availableAction => canApprove
+    ? .approve
+    : canRemoveApproval
+    ? .removeApproval
+    : null;
+
+// Prefer
+PaymentApprovalActionEnum? get availableAction {
+  if (canApprove) return .approve;
+  if (canRemoveApproval) return .removeApproval;
+  return null;
+}
+```
+
+A single simple ternary (`cond ? a : b`) is still fine. The rule applies to any member or function with the same chaining, not just getters.
 
 ### Mutability
 
@@ -161,6 +192,6 @@ If a class name is broad and the class handles separate features, check whether 
 
 ### Related skills and agents
 
-- `edit-dart-class`: where members go once you've decided their form.
+- `flutter-conventions`: what adds to these conventions in Flutter widget code.
 - `comment-code`: how to write doc comments and inline comments on the class and its members.
 - `architecture guardian` (agent): checks new classes against the project's layered architecture.

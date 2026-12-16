@@ -47,6 +47,8 @@ orchestrator hands it the block. It's the baseline every "is this in scope?" cal
 5. **Fix at the root, narrowly** — for a bug, change the line(s) that cause it. Refactoring the
    surrounding code isn't part of the fix. This does not rule out splitting a new, directly needed step within the touched method, following `split-into-named-functions`.
 
+**Where the root is: depend in the direction of stability.** The more basic class or method, the one others depend on, is the one that must be safe. If the problem only happens because it allows the misuse (joining conditions with no separator, accepting unescaped text, letting a failure through unhandled), fix it there, not in each caller: current and future callers are then right without repeating the logic. "Minimum" measures what the change solves, not how far it stays from shared code: that fix is part of the MVC, not an extra, even with a larger diff or in a file outside the task's subject. Check every caller, test the base itself and report what changes for them. Not fixing it in the base is the exception, and the user decides: if you think the change shouldn't go there (a caller relies on the current behavior, the code belongs to another project or library, the risk is too high), explain the concrete reason, say what stays unprotected and ask before patching the callers. "It's outside the task" or "the diff gets larger" are not reasons on their own.
+
 ### What the MVC never trims
 
 Minimal scope never means skipping these. They're part of *every* MVC:

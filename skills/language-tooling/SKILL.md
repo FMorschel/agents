@@ -23,7 +23,7 @@ The process skills (`write-regression-test`, `compose-commits`, `comment-code`, 
 | `pom.xml`, `build.gradle`, `build.gradle.kts` | Java (and other JVM languages) | `languages/java.md` |
 | `Gemfile`, `*.gemspec` | Ruby (includes Rails) | `languages/ruby.md` |
 
-For Angular there is `review-angular-async-and-disposal`. For Dart and Flutter there are also dedicated process skills, which apply in place of the file's short notes: `dart-edit-protocol`, `write-dart-tests`, `flutter-conventions`, `edit-dart-class`, `design-dart-class`, `review-flutter-async-and-disposal` and the others with `dart` or `flutter` in the name.
+For Angular there is `review-angular-async-and-disposal`. For Dart and Flutter there are also dedicated process skills, which apply in place of the file's short notes: `dart-edit-protocol`, `write-dart-tests`, `flutter-conventions`, `dart-conventions`, `review-flutter-async-and-disposal` and the others with `dart` or `flutter` in the name.
 
 ### Concepts each file answers
 

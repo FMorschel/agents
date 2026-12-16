@@ -1,11 +1,7 @@
----
-name: edit-dart-class
-description: "Use whenever you add, move, or edit members of a Dart class (constructors, fields, methods, getters/setters, operators, toString) or change constructor/method parameters. Defines the required member ordering inside the class body and the parameter-ordering rule (broad-to-specific, required first, named preferred)."
----
 
-## Editing a Dart class
+## Ordering the members of a Dart class
 
-This skill covers *where* members go (ordering, blank lines, parameter order). For *what form* a class and its data should take — primary constructors, field vs. `late` field vs. getter, mutability, equality, class kind, naming — use the `design-dart-class` skill alongside it. For a `State<StatefulWidget>` subclass specifically, the `flutter-conventions` skill (its `state.md`) overrides the tiebreak below for `initState`/`didChangeDependencies`/`didUpdateWidget`/`dispose`/`build` (and RouteAware callbacks) with a fixed lifecycle order, and adds a pattern for caching `.of(context)` lookups — check it before applying the generic alphabetical/priority tiebreak to those members.
+This file covers *where* members go (ordering, blank lines, parameter order). For *what form* a class and its data should take (primary constructors, field vs. `late` field vs. getter, mutability, equality, class kind, naming), see this skill's `SKILL.md`. For a `State<StatefulWidget>` subclass specifically, the `flutter-conventions` skill (its `state.md`) overrides the tiebreak below for `initState`/`didChangeDependencies`/`didUpdateWidget`/`dispose`/`build` (and RouteAware callbacks) with a fixed lifecycle order, and adds a pattern for caching `.of(context)` lookups: check it before applying the generic alphabetical/priority tiebreak to those members.
 
 Every edit to a class body must leave the class in the layout below — not just the lines you touched. When you add a member, insert it at its correct position. When you edit a class that is already out of order, reorder the members you are touching and mention the rest rather than silently reshuffling the whole file.
 
@@ -36,7 +32,7 @@ In this order, each group sorted alphabetically by name, and each group's privat
 4. `const factory` constructors
 5. `factory` constructors
 
-If the class uses a **primary constructor** (Dart 3.13+; see the `design-dart-class` skill for when to prefer one), the header takes the unnamed-constructor slot and declares the fields, so the body starts with the remaining constructors and its field section omits the header-declared fields.
+If the class uses a **primary constructor** (Dart 3.13+; see the `SKILL.md` of this skill for when to prefer one), the header takes the unnamed-constructor slot and declares the fields, so the body starts with the remaining constructors and its field section omits the header-declared fields.
 
 ### 2. Fields
 
@@ -68,7 +64,7 @@ late int _else;
 
 (`nullableField` is its own section, `_other` sits at the bottom of the `final` group, `something` starts the `late` group, and `_else` sits at the bottom of the `late` group.)
 
-When adding a derived value, whether it should be a field, a `late` field or a getter is decided by the `design-dart-class` skill; this skill then places it by its final form (getter → accessors section, field → fields section).
+When adding a derived value, whether it should be a field, a `late` field or a getter is decided by the `SKILL.md` of this skill; this skill then places it by its final form (getter → accessors section, field → fields section).
 
 ### 3. Methods
 

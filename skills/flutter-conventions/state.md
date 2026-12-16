@@ -1,6 +1,6 @@
 ## `State` conventions
 
-Two rules specific to `State<StatefulWidget>` subclasses. Everything else about shaping and ordering the class still comes from `design-dart-class` and `edit-dart-class`; this file only overrides their generic tiebreak for the handful of well-known lifecycle overrides listed below, and adds a pattern for `.of(context)` lookups that those skills don't cover.
+Two rules specific to `State<StatefulWidget>` subclasses. Everything else about shaping and ordering the class still comes from `dart-conventions`; this file only overrides their generic tiebreak for the handful of well-known lifecycle overrides listed below, and adds a pattern for `.of(context)` lookups that those skills don't cover.
 
 ### 1. Cache `.of(context)` lookups in `didChangeDependencies`
 
@@ -28,13 +28,13 @@ class _MyWidgetState extends State<MyWidget> {
 }
 ```
 
-- Declare the field `late` (per `design-dart-class`'s field-vs-getter guidance) rather than nullable-with-null-checks: `didChangeDependencies` always runs once before the first `build`, and again whenever an ancestor `InheritedWidget` this lookup depends on changes, so the field is never read before it's set.
+- Declare the field `late` (per `dart-conventions`'s field-vs-getter guidance) rather than nullable-with-null-checks: `didChangeDependencies` always runs once before the first `build`, and again whenever an ancestor `InheritedWidget` this lookup depends on changes, so the field is never read before it's set.
 - This applies to lookups whose *result* is what you need (a controller/service/theme object you call methods on or read fields from), not to values you want the widget to rebuild against via `context.watch<T>()` — those still belong in `build` so Flutter can (re)register the dependency link correctly.
-- Field placement follows the normal `edit-dart-class` field rules (instance, `late`, public/private, then priority/alphabetical among these cached lookups).
+- Field placement follows the normal `dart-conventions` field rules (`member-ordering.md`) (instance, `late`, public/private, then priority/alphabetical among these cached lookups).
 
 ### 2. `State` override method order
 
-`edit-dart-class` orders `@override` instance methods ahead of the class's own, tiebroken alphabetically/by priority. For a `State<StatefulWidget>`, replace that tiebreak — for exactly this set of lifecycle overrides — with this fixed relative order:
+`dart-conventions` (`member-ordering.md`) orders `@override` instance methods ahead of the class's own, tiebroken alphabetically/by priority. For a `State<StatefulWidget>`, replace that tiebreak — for exactly this set of lifecycle overrides — with this fixed relative order:
 
 1. `initState`
 2. `reassemble`
@@ -45,13 +45,13 @@ class _MyWidgetState extends State<MyWidget> {
 7. `deactivate`
 8. `setState`, only if overridden
 9. Observer/listener callbacks from mixed-in or implemented interfaces, **only if the class has them**: `WidgetsBindingObserver` (`didChangeAppLifecycleState`, `didChangeMetrics`, `didChangeLocales`, `didChangePlatformBrightness`, …), `RestorationMixin` (`restoreState`, `didToggleBucket`), and similar. Alphabetical among themselves.
-10. Any other `@override` instance method the class has, in the normal `edit-dart-class` priority/alphabetical order.
+10. Any other `@override` instance method the class has, in the normal `dart-conventions` (`member-ordering.md`) priority/alphabetical order.
 11. `dispose`
 12. `build`
 
-These members keep this relative order regardless of alphabetical order. Within the `@override` block, `build` is always last and `dispose` always second to last: everything else overridden (observer callbacks, other overrides) comes before `dispose`. The class's own non-override methods follow `build`, as in `edit-dart-class`.
+These members keep this relative order regardless of alphabetical order. Within the `@override` block, `build` is always last and `dispose` always second to last: everything else overridden (observer callbacks, other overrides) comes before `dispose`. The class's own non-override methods follow `build`, as in `dart-conventions` (`member-ordering.md`).
 
-`toString`, if present, still stays last in the whole class body per `edit-dart-class` — after `build`, not before it.
+`toString`, if present, still stays last in the whole class body per `dart-conventions` (`member-ordering.md`) — after `build`, not before it.
 
 ### 3. Where the `super` call goes
 

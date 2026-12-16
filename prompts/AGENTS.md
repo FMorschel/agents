@@ -8,7 +8,7 @@ Two machines use this prompt. Each path belongs to the machine named in its head
 
 ### Work machine (Windows)
 
-- **Fontes:** `C:\Fontes` is a symlink to `D:\Fontes`. Always read and edit files through the `C:\Fontes` path, never `D:\Fontes`, in every tool call, command, and subagent brief. If a tool or session reports a `D:\Fontes` path, translate it to `C:\Fontes` before acting on it. Use `D:\Fontes` only when I explicitly ask for it. Whenever you open a path under Fontes (a file or folder, in an editor, a terminal, a browser or a link), use the `C:\Fontes` version, even if the path you were given or your working directory says `D:\Fontes`. In replies, write file links under Fontes as absolute `C:/Fontes/...` paths, even where the tool asks for relative links: the VS Code extension resolves a relative link against the `D:\Fontes` working directory.
+- **Fontes:** `C:\Fontes` is a symlink to `D:\Fontes`. Always read, create, and edit files through the `C:\Fontes` path, never `D:\Fontes`, in every tool call, command, and subagent brief, including new files and files you write for me to read. If a tool or session reports a `D:\Fontes` path, translate it to `C:\Fontes` before acting on it. Use `D:\Fontes` only when I explicitly ask for it. Whenever you open a path under Fontes (a file or folder, in an editor, a terminal, a browser or a link), use the `C:\Fontes` version, even if the path you were given or your working directory says `D:\Fontes`. In replies, write every file link as an absolute `C:/...` path (under Fontes, `C:/Fontes/...`), even where the tool asks for relative links: the VS Code extension resolves a relative link against the `D:\Fontes` working directory. Write a `D:` link only when I explicitly ask for it.
 - **Agents repo clone:** `C:\Fontes\_local\agents\`.
 - **Quick scripts folder:** `C:\Fontes\_local\dart\scripts`.
 - **Session logs:** `C:\Fontes\_local\log`.
@@ -56,7 +56,8 @@ When writing small/quick scripts, write them in Dart and save them to the quick 
 - At the very least, keep a clear separation of concerns in all code you write, even when no layered structure applies.
 - Keep SOLID in mind as an overall guide, but don't treat it as mandatory: apply it where it pays off and skip it where it would be overengineering for the project's size.
 - Prefer composition over inheritance.
-- Before adding or specifying a new Dart class, top-level function or helper, load the `design-dart-class` skill: it decides where helpers go (no new top-level functions).
+- **Depend in the direction of stability:** the more basic classes and methods must be safer than the ones using them. When a bug or gap exists because a base piece allows the misuse, fix it in that piece instead of patching or repeating logic in each caller. This counts as part of the minimum viable change, even if the diff is larger; check the callers and test the base itself. Not fixing it there is the exception: give me a concrete reason, say what stays unprotected and ask before patching the callers ("outside the task" or "larger diff" are not reasons on their own).
+- Before adding or specifying a new Dart class, top-level function or helper, load the `dart-conventions` skill: it decides where helpers go (no new top-level functions).
 - Before writing or changing a function or method that does more than one job (many statements, several steps, a block that needs a "what" comment, repeated code), load the `split-into-named-functions` skill: it splits the body into small named functions that each do one part.
 - Keep the public surface small: expose only what callers need and keep everything else private.
 - Design for testability: pure functions where possible, side effects at the edges.

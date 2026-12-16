@@ -1,6 +1,6 @@
 ---
 name: split-into-named-functions
-description: "Use whenever you write or change a function or method in any language and its body grows past one job: many statements in a row, several steps or branches, or a block that needs a comment to say what it does. Splits it into small named functions that each do one part of the job, so the parent reads as a list of steps and repeated code is shared. Also use when a reviewer flags a long method or duplicated blocks. For where a new Dart helper lives, use `design-dart-class`; for moving code between files or layers, use `restructure-code`."
+description: "Use whenever you write or change a function or method in any language and its body grows past one job: many statements in a row, several steps or branches, or a block that needs a comment to say what it does. Splits it into small named functions that each do one part of the job, so the parent reads as a list of steps and repeated code is shared. Also use when a reviewer flags a long method or duplicated blocks. For where a new Dart helper lives, use `dart-conventions`; for moving code between files or layers, use `restructure-code`."
 ---
 
 ## Splitting into named functions
@@ -31,7 +31,7 @@ Don't split when the body is already one short job, when a part would be called 
 5. **Pass only what a part needs**, not the whole object. Return a value instead of mutating a passed-in one.
 6. **Reuse before you add.** If a part matches code that already exists, call that and migrate the duplicate; don't write a second copy. Look for existing helpers first (`review-duplicate-code` describes semantic duplicates).
 7. **Keep the public surface small**: parts are private unless callers outside need them. A part that is useful elsewhere may be shared, but only when a second caller exists now.
-8. **Placement.** Parts live next to the code that uses them (private methods of the same class). In Dart never add a top-level function; follow `design-dart-class` ("Namespacing helpers"). Class layout follows `edit-dart-class`, and a project's own conventions win (`resolve-project-conventions`).
+8. **Placement.** Parts live next to the code that uses them (private methods of the same class). In Dart never add a top-level function; follow `dart-conventions` ("Namespacing helpers"). Class layout follows `dart-conventions`, and a project's own conventions win (`resolve-project-conventions`).
 
 For example, `setTodosPedidosSincronizar` can coordinate adding the orders, confirming orders that have not been calculated, and validating, delegating each operation to its own method.
 

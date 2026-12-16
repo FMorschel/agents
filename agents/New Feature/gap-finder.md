@@ -42,7 +42,7 @@ test that needs a production-code change to pass goes under `Unrequested extras`
 **Excess** — something present that the upstream artifact never asked for:
 - Contract stage: a signature that doesn't trace to any FR.
 
-**Misplaced** — at the contract stage, a new Dart top-level function (other than `main()`) is a finding even though it traces to an FR. The `design-dart-class` skill ("Namespacing helpers") says where it goes instead; load it and name the owner it should have. It goes back to `api-designer`.
+**Misplaced** — at the contract stage, a new Dart top-level function (other than `main()`) is a finding even though it traces to an FR. The `dart-conventions` skill ("Namespacing helpers") says where it goes instead; load it and name the owner it should have. It goes back to `api-designer`.
 
 ## Method for the missing check: sweep the axes
 
@@ -79,7 +79,7 @@ should happen belongs to `api-designer` or `task-structurer`.
 - <what's present> — not traceable to <upstream artifact>.
 
 ### Misplaced (→ api-designer)
-- <new top-level function> — should be <extension / static member / static-only class> per `design-dart-class`.
+- <new top-level function> — should be <extension / static member / static-only class> per `dart-conventions`.
 
 ### Unrequested extras (→ human, not upstream)
 - <what a more thorough version could add> — not asked for — necessary?

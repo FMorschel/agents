@@ -23,7 +23,7 @@ Root cause, evidence, the backlog entry, and what a fix would touch. If the user
 
 ### 3. Fix (only when the user wants it)
 
-The fix's MVC is the narrowest change at the confirmed root cause plus its regression test. Nearby hardening or refactors are extras to ask about.
+The fix's MVC is the narrowest change at the confirmed root cause plus its regression test. The root cause may sit below the point of failure: if the more basic class or method allows the mistake, fix it there, not in the callers; not doing so needs a reason and the user's approval ("Where the root is" in `minimum-viable-change`). Nearby hardening or refactors are extras to ask about.
 
 If the fix attaches behavior to an operation (warn, confirm, validate or save when something is stopped, deleted, closed or left), load `check-sibling-triggers` before fixing: other paths to the same operation may have the same defect.
 

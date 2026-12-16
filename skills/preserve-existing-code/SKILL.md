@@ -7,6 +7,8 @@ description: Load BEFORE editing any code that already exists, whether a project
 
 Do not touch code you do not need to touch. Every line of the diff must be necessary for the task.
 
+This is no reason to patch the caller: if the cause is in a base class or method, its lines are the ones the task requires ("Where the root is" in `minimum-viable-change`).
+
 The examples use Dart, TypeScript, Java and Ruby; each language's commands and suppression syntax are in `language-tooling`.
 
 Before editing, if the task attaches behavior to an operation (warn, confirm, validate, log, save or refresh when something is stopped, restarted, deleted, saved, closed or left), load `check-sibling-triggers`: other paths may perform the same operation.

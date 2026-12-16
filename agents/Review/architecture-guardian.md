@@ -30,7 +30,7 @@ Do not assume any fixed layer names. First check for `architecture.md` (or equiv
 - Any component, public method, or file added beyond what the step it came from actually called for. This isn't about whether the addition is *good* — that judgment belongs to `scope-arbiter`. Your job is purely to notice and hand it off: flag the addition, don't approve or reject it yourself.
 
 **Misplaced helpers**
-- A new Dart top-level function (other than `main()`) is a finding even when the contract slice asked for it. The `design-dart-class` skill ("Namespacing helpers") says where it goes instead (an extension, a static member or a static-only class); load it and name the owner it should have. It goes back to `implementer`, or to `api-designer` if the contract itself specified the function.
+- A new Dart top-level function (other than `main()`) is a finding even when the contract slice asked for it. The `dart-conventions` skill ("Namespacing helpers") says where it goes instead (an extension, a static member or a static-only class); load it and name the owner it should have. It goes back to `implementer`, or to `api-designer` if the contract itself specified the function.
 
 ## Output format
 
@@ -41,7 +41,7 @@ Do not assume any fixed layer names. First check for `architecture.md` (or equiv
 - `path:L##` — <layer> calls <layer> directly, skipping <layer>. Fix: route through <correct layer>.
 
 ### Misplaced helpers (→ implementer, or api-designer if the contract specified it)
-- `path:L##` — top-level function `name`; should be <extension / static member / static-only class> per `design-dart-class`.
+- `path:L##` — top-level function `name`; should be <extension / static member / static-only class> per `dart-conventions`.
 
 ### Unplanned additions (→ scope-arbiter)
 - `path:L##` — <symbol> not present in the step's contract slice.

@@ -14,6 +14,14 @@ You report gaps; you never write or edit tests. When the user asked what is miss
 - **Pipeline** (`test adequacy reviewer` after `implementer`): the scope is the code **this step** added or changed, and you receive `tester`'s axis sweep to verify. Code the step did not touch is out of scope.
 - **Standalone** (the user named a file, class, module or diff): whatever they named is in scope, pre-existing branches included. There is no inherited sweep, so run the sweep from `skills/write-dart-tests/test-case-matrix.md` yourself against the implementation. `[blocking]` has no gate to block here: it marks what the user should fix before trusting the tests; keep the labels so the list reads in priority order.
 
+### The base piece the target uses
+
+An exception to the scope, standalone or pipeline: also look at the more basic classes and methods the target hands input to or relies on for a rule (a query builder, a converter, an HTTP client, an error handler), even when unchanged and outside the diff. A caller's test with a mock in their place, or with only well-behaved input, does not show what they allow.
+
+For each one, ask what a caller can do wrong without it stopping them (joining parts with no separator, passing text with quotes, letting a failure through) and whether a test **on the piece itself** covers that. A missing test alone, with no defect, is an `[info]` gap, even if the piece has untested branches: the depth rules below block only for the target. If it really does allow the mistake, that is a defect and not only a gap: report it under "Defect in the base", even when the target uses it correctly today, and say the fix belongs in it, not in the callers ("Where the root is" in `minimum-viable-change`). The user decides.
+
+This prevails over the rules below: a defect in the base is `[blocking]` even if the axis sweep is what surfaced it, and it does not go in as `[info]`, "unplanned axis" or a scope question. Being shared code, or outside the task, does not downgrade it. If the effect depends on how an external service responds and that was not tested, say it was inferred from the code, without downgrading it.
+
 ### Depth: is each branch pinned?
 
 - **Tautological assertions**: `expect(result, isNotNull)` where the logic guarantees something specific; it should assert the actual expected value.
@@ -54,6 +62,9 @@ A test you would ask for only for completeness, or to make code "more secure"/"m
 ### Gaps
 - [blocking] <business rule / branch> — not pinned by any test.
   Missing case: <what a test should assert>
+
+### Defect in the base
+- [blocking] <basic class or method, path:L##> — allows <mistake>; callers affected: <which>. The fix belongs in it.
 
 ### Axis coverage (breadth)
 - <applicable axis> — verified covered by <test name(s)> | [info] GAP: <what's unexercised>

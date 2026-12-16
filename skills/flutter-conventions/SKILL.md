@@ -5,7 +5,7 @@ description: "Use whenever you write, edit or review Flutter widget code: `State
 
 ## Flutter conventions
 
-Companion to `design-dart-class` and `edit-dart-class` (generic class shape and ordering) and `review-flutter-async-and-disposal` (reviewer checklist for async, rebuild cost and leaks). Where a topic file below conflicts with those on the specific point it covers, the topic file wins.
+Companion to `dart-conventions` (generic class shape and ordering) and `review-flutter-async-and-disposal` (reviewer checklist for async, rebuild cost and leaks). Where a topic file below conflicts with those on the specific point it covers, the topic file wins.
 
 Read only the files that match what you are touching:
 
